@@ -68,7 +68,10 @@ router.post("/", auth, (req, res) => {
       res.status(201).json({ url: result.url, fileId: result.fileId });
     } catch (uploadErr) {
       console.error(uploadErr);
-      res.status(502).json({ error: "Failed to upload image" });
+      // Pass ImageKit's own reason through (e.g. quota exceeded, bad keys) so
+      // the admin sees why instead of a generic message.
+      const reason = uploadErr?.message || uploadErr?.help || "";
+      res.status(502).json({ error: reason ? `Failed to upload image: ${reason}` : "Failed to upload image" });
     }
   });
 });

@@ -4,6 +4,18 @@ import { Wrench, ArrowLeftRight } from "lucide-react";
 import { api, getAuthToken, setAuthToken } from "../api/client";
 import AdminNav from "../components/AdminNav.jsx";
 
+// Photos shipped with the site (frontend/public/photos). Picking one sets the
+// package image without going through the ImageKit upload.
+const BUILT_IN_PHOTOS = [
+  { src: "/photos/room-green-bed.jpg", he: "חדר – המיטה הירוקה", en: "Room – green bed" },
+  { src: "/photos/room-white-bed.jpg", he: "חדר – המיטה הלבנה", en: "Room – white bed" },
+  { src: "/photos/villa-stay.jpg", he: "הווילה", en: "Villa" },
+  { src: "/photos/spa-home.jpg", he: "הספא", en: "Spa" },
+  { src: "/photos/spa-day.jpg", he: "יום ספא", en: "Spa day" },
+  { src: "/photos/turkishHamam.jpg", he: "חמאם טורקי", en: "Turkish hammam" },
+  { src: "/photos/vipPackage.jpeg", he: "חבילת VIP", en: "VIP package" },
+];
+
 const T = {
   he: {
     header: "אדמין · שירותים",
@@ -51,6 +63,7 @@ const T = {
     sortOrder: "סדר הצגה",
     heroImage: "תמונת רקע לעמוד הבית",
     uploadPhoto: "העלאת תמונה",
+    pickPhoto: "או בחרו תמונה מוכנה…",
     uploading: "מעלה…",
     noImage: "לא הועלתה תמונה",
   },
@@ -100,6 +113,7 @@ const T = {
     sortOrder: "Display order",
     heroImage: "Homepage background photo",
     uploadPhoto: "Upload photo",
+    pickPhoto: "Or pick a ready-made photo…",
     uploading: "Uploading…",
     noImage: "No photo uploaded",
   },
@@ -573,6 +587,24 @@ export default function AdminServices() {
                                 onChange={(e) => handleImageUpload(svc._id, e.target.files?.[0])}
                               />
                             </label>
+                            <select
+                              value=""
+                              disabled={saving[svc._id]}
+                              onChange={(e) => {
+                                const src = e.target.value;
+                                if (!src) return;
+                                handleDraftChange(svc._id, "heroImage", src);
+                                handleSave(svc._id, { heroImage: src });
+                              }}
+                              className="rounded-md border border-white/20 bg-black/40 px-2 py-1 text-xs text-white/80"
+                            >
+                              <option value="">{T[lang].pickPhoto}</option>
+                              {BUILT_IN_PHOTOS.map((photo) => (
+                                <option key={photo.src} value={photo.src}>
+                                  {photo[lang] || photo.en}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                           <label className="flex items-center gap-2 text-xs text-white/70">
                             <input
