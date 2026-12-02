@@ -6,7 +6,7 @@ const COPY = {
     headingLine1: "ספא ריש",
     headingLine2: "חוויית חמאם יוקרתית, טיפולי ספא פרטיים ואירוח וילה מפנק",
     headingLine3:
-      "מתחם ספא בוטיק סגור לפרטיות מלאה — לזוגות, לקבוצות קטנות, אירועי כלה וימי גיבוש לארגונים (בשילוב הווילה).",
+      "מתחם ספא בוטיק סגור לפרטיות מלאה לזוגות, לקבוצות קטנות, אירועי כלה וימי גיבוש לארגונים (בשילוב הווילה).",
     cta: "לחבילות שלנו",
     scroll: "גלול להמשך",
   },
@@ -14,7 +14,7 @@ const COPY = {
     headingLine1: "SPA RISH",
     headingLine2: "HAMMAM & SPA",
     headingLine3:
-      "A private boutique spa compound — for couples, small groups, bridal events and corporate team days (with the villa).",
+      "A private boutique spa compound for couples, small groups, bridal events and corporate team days (with the villa).",
     cta: "View packages",
     scroll: "SCROLL  EXPLORE",
   },
@@ -63,7 +63,7 @@ export default function HeroLanding() {
           >
             {copy.headingLine1}
           </h1>
-          <div className="mx-auto mt-6 max-w-[720px] rounded-full bg-[#f6ecd6]/85 px-6 py-3 shadow-lg backdrop-blur-[2px]">
+          <div className="mx-auto mt-6 max-w-[720px] rounded-full bg-[#f6ecd6]/55 px-6 py-3 shadow-lg backdrop-blur-sm">
             <p className="text-base font-normal leading-[1.9] text-[#4a3524] sm:text-lg">
               {copy.headingLine2}
             </p>
