@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Wrench, ArrowLeftRight } from "lucide-react";
-import { api, getAuthToken } from "../api/client";
+import { api, getAuthToken, setAuthToken } from "../api/client";
 import AdminNav from "../components/AdminNav.jsx";
 
 const T = {
@@ -13,7 +13,7 @@ const T = {
     console: "קונסולת אדמין",
     back: "חזרה לאתר",
     loginPrompt: "התחברו דרך קונסולת האדמין כדי לערוך.",
-    sessionExpired: "החיבור פג תוקף. נכנסתם מחדש דרך קונסולת האדמין כדי לערוך או לראות שירותים מושבתים.",
+    sessionExpired: "החיבור פג תוקף, ולכן אי אפשר לשמור, למחוק או להעלות תמונות. התחברו מחדש דרך",
     active: "שירותים פעילים",
     refresh: "רענון",
     loading: "טוען…",
@@ -62,7 +62,7 @@ const T = {
     console: "Admin console",
     back: "← Back to site",
     loginPrompt: "Please log in via the Admin console first.",
-    sessionExpired: "Your session expired. Log back in via the Admin console to edit or see deactivated services.",
+    sessionExpired: "Your session expired, so saving, deleting and uploading won't work. Log back in via the",
     active: "Active services",
     refresh: "Refresh",
     loading: "Loading…",
@@ -108,7 +108,8 @@ const T = {
 const getServiceTitle = (svc, lang) => svc?.translations?.[lang]?.title || svc?.title || svc?.translations?.en?.title || "";
 
 export default function AdminServices() {
-  const [authed] = useState(() => Boolean(getAuthToken()));
+  const [authed, setAuthed] = useState(() => Boolean(getAuthToken()));
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [lang, setLang] = useState("he");
   const toggleLang = () => setLang((p) => (p === "he" ? "en" : "he"));
   const [services, setServices] = useState([]);
@@ -134,21 +135,24 @@ export default function AdminServices() {
   const [createMessage, setCreateMessage] = useState("");
   const [createUploading, setCreateUploading] = useState(false);
 
+  // An expired login used to leave the full editor on screen while every save,
+  // delete and upload failed with an error printed at the top of a long page.
+  // Now a 401/403 logs the admin out visibly, and other errors show in a toast.
+  const reportError = useCallback((err, fallback) => {
+    if (err?.status === 401 || err?.status === 403) {
+      setAuthToken(null);
+      setAuthed(false);
+      setSessionExpired(true);
+      return;
+    }
+    setError(err?.payload?.error || err?.message || fallback);
+  }, []);
+
   const loadServices = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      let data;
-      try {
-        data = await api.listAllServicesAdmin();
-      } catch (err) {
-        if (err?.status === 401 || err?.status === 403) {
-          data = await api.listServices();
-          setError(T[lang].sessionExpired);
-        } else {
-          throw err;
-        }
-      }
+      const data = await api.listAllServicesAdmin();
       setServices(data);
       const map = {};
       data.forEach((svc) => {
@@ -180,11 +184,11 @@ export default function AdminServices() {
       });
       setDrafts(map);
     } catch (err) {
-      setError(err?.payload?.error || err.message || (lang === "he" ? "שגיאה בטעינת שירותים" : "Failed to load services"));
+      reportError(err, (lang === "he" ? "שגיאה בטעינת שירותים" : "Failed to load services"));
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, reportError]);
 
   useEffect(() => {
     loadServices();
@@ -290,7 +294,7 @@ export default function AdminServices() {
       });
       await loadServices();
     } catch (err) {
-      setError(err?.payload?.error || err.message || (lang === "he" ? "שגיאה בשמירת שירות" : "Failed to save service"));
+      reportError(err, (lang === "he" ? "שגיאה בשמירת שירות" : "Failed to save service"));
     } finally {
       setSaving((prev) => ({ ...prev, [id]: false }));
     }
@@ -308,7 +312,7 @@ export default function AdminServices() {
       await api.deleteService(id);
       await loadServices();
     } catch (err) {
-      setError(err?.payload?.error || err.message || (lang === "he" ? "שגיאה במחיקת שירות" : "Failed to delete service"));
+      reportError(err, (lang === "he" ? "שגיאה במחיקת שירות" : "Failed to delete service"));
     } finally {
       setDeleting((prev) => ({ ...prev, [id]: false }));
     }
@@ -322,7 +326,7 @@ export default function AdminServices() {
       handleDraftChange(id, "heroImage", url);
       await handleSave(id, { heroImage: url });
     } catch (err) {
-      setError(err?.payload?.error || err.message || (lang === "he" ? "שגיאה בהעלאת תמונה" : "Failed to upload image"));
+      reportError(err, (lang === "he" ? "שגיאה בהעלאת תמונה" : "Failed to upload image"));
     } finally {
       setUploadingImage((prev) => ({ ...prev, [id]: false }));
     }
@@ -335,7 +339,11 @@ export default function AdminServices() {
       const { url } = await api.uploadImage(file);
       setCreateForm((prev) => ({ ...prev, heroImage: url }));
     } catch (err) {
-      setCreateMessage(err?.payload?.error || err.message || (lang === "he" ? "שגיאה בהעלאת תמונה" : "Failed to upload image"));
+      if (err?.status === 401 || err?.status === 403) {
+        reportError(err);
+      } else {
+        setCreateMessage(err?.payload?.error || err.message || (lang === "he" ? "שגיאה בהעלאת תמונה" : "Failed to upload image"));
+      }
     } finally {
       setCreateUploading(false);
     }
@@ -384,7 +392,11 @@ export default function AdminServices() {
       setCreateMessage(lang === "he" ? "השירות נוסף" : "Service added");
       await loadServices();
     } catch (err) {
-      setCreateMessage(err?.payload?.error || err.message || (lang === "he" ? "נכשל בהוספת שירות" : "Failed to add service"));
+      if (err?.status === 401 || err?.status === 403) {
+        reportError(err);
+      } else {
+        setCreateMessage(err?.payload?.error || err.message || (lang === "he" ? "נכשל בהוספת שירות" : "Failed to add service"));
+      }
     }
   };
 
@@ -408,12 +420,32 @@ export default function AdminServices() {
 
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
         {!authed ? (
-          <div className="rounded-2xl border border-white/15 bg-white/5 p-6 text-sm text-white/80">
-            {T[lang].loginPrompt} <Link className="underline" to="/admin">{T[lang].console}</Link>
+          <div
+            className={`rounded-2xl border p-6 text-sm ${
+              sessionExpired ? "border-amber-400/40 bg-amber-400/10 text-amber-100" : "border-white/15 bg-white/5 text-white/80"
+            }`}
+          >
+            {sessionExpired ? T[lang].sessionExpired : T[lang].loginPrompt}{" "}
+            <Link className="underline" to="/admin">{T[lang].console}</Link>
           </div>
         ) : (
           <div className="space-y-6">
-            {error ? <p className="text-sm text-red-400">{error}</p> : null}
+            {error ? (
+              <div
+                role="alert"
+                className="fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-xl items-start gap-3 rounded-xl border border-red-400/40 bg-red-950/95 px-4 py-3 text-sm text-red-100 shadow-2xl"
+              >
+                <p className="flex-1">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setError("")}
+                  className="text-red-200 hover:text-white"
+                  aria-label={lang === "he" ? "סגור" : "Close"}
+                >
+                  ✕
+                </button>
+              </div>
+            ) : null}
 
             <section className="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-inner">
               <div className="flex items-center justify-between">
