@@ -3,13 +3,19 @@ import { useLocale } from "../context/LocaleContext.jsx";
 
 const COPY = {
   he: {
-    headingLine1: "ספא וילה ריש",
+    headingLine1: "ספא ריש",
     headingLine2: "חוויית חמאם יוקרתית, טיפולי ספא פרטיים ואירוח וילה מפנק",
+    headingLine3:
+      "מתחם ספא בוטיק סגור לפרטיות מלאה — לזוגות, לקבוצות קטנות, אירועי כלה וימי גיבוש לארגונים (בשילוב הווילה).",
+    cta: "לחבילות שלנו",
     scroll: "גלול להמשך",
   },
   en: {
     headingLine1: "SPA RISH",
     headingLine2: "HAMMAM & SPA",
+    headingLine3:
+      "A private boutique spa compound — for couples, small groups, bridal events and corporate team days (with the villa).",
+    cta: "View packages",
     scroll: "SCROLL  EXPLORE",
   },
 };
@@ -57,11 +63,33 @@ export default function HeroLanding() {
           >
             {copy.headingLine1}
           </h1>
-          <div className="mt-6 max-w-[720px] rounded-full bg-black/35 px-6 py-3 backdrop-blur-[2px]">
-            <p className="text-base font-light leading-[1.9] text-white/90 sm:text-lg">
+          <div className="mx-auto mt-6 max-w-[720px] rounded-full bg-[#f6ecd6]/85 px-6 py-3 shadow-lg backdrop-blur-[2px]">
+            <p className="text-base font-normal leading-[1.9] text-[#4a3524] sm:text-lg">
               {copy.headingLine2}
             </p>
           </div>
+          <p
+            className={`mx-auto mt-5 max-w-[640px] text-[15px] font-light leading-[1.9] text-white drop-shadow-md sm:text-base ${
+              isHebrew ? "" : "normal-case tracking-normal"
+            }`}
+          >
+            {copy.headingLine3}
+          </p>
+          <a
+            href="#packages"
+            onClick={(e) => {
+              const target = document.getElementById("packages");
+              if (target) {
+                e.preventDefault();
+                target.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }}
+            className={`mt-8 inline-block rounded-full bg-[#c9a35c] px-8 py-3 text-base font-medium text-[#2b1d12] shadow-lg transition hover:bg-[#d8b56f] focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              isHebrew ? "" : "tracking-[0.2em]"
+            }`}
+          >
+            {copy.cta}
+          </a>
         </motion.div>
       </div>
 

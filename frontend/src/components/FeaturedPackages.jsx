@@ -79,10 +79,10 @@ export default function FeaturedPackages() {
   const featured = getFeaturedPackages(services);
 
   return (
-    <>
+    <div id="packages" style={{ scrollMarginTop: "80px" }}>
       {featured.map((service) => (
         <FeaturedPackageSection key={service._id} service={service} locale={locale} isHebrew={isHebrew} copy={copy} />
       ))}
-    </>
+    </div>
   );
 }
