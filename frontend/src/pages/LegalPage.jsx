@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, intlLocale } from "../context/LocaleContext.jsx";
 import { BUSINESS, LEGAL_PAGES } from "../data/legal";
 
 const CONTACT_COPY = {
@@ -29,8 +29,12 @@ const CONTACT_COPY = {
 };
 
 export default function LegalPage({ page }) {
-  const { locale } = useLocale();
-  const isHebrew = locale === "he";
+  const { locale: siteLocale } = useLocale();
+  // Legal text exists only in Hebrew and English (by decision: machine-translated
+  // legal wording could commit the business to something unintended). Arabic and
+  // Russian visitors get the English version, laid out left-to-right.
+  const locale = LEGAL_PAGES[page]?.[siteLocale] ? siteLocale : "en";
+  const isRtl = isRtlLocale(locale);
   const content = LEGAL_PAGES[page]?.[locale] || LEGAL_PAGES[page]?.he;
   const copy = CONTACT_COPY[locale] || CONTACT_COPY.he;
 
@@ -50,14 +54,14 @@ export default function LegalPage({ page }) {
     page === "accessibility" ? [copy.coordinator, BUSINESS.accessibilityCoordinator] : null,
   ].filter((row) => row && row[1]);
 
-  const updated = new Date(`${BUSINESS.lastUpdated}T00:00:00`).toLocaleDateString(isHebrew ? "he-IL" : "en-GB", {
+  const updated = new Date(`${BUSINESS.lastUpdated}T00:00:00`).toLocaleDateString(intlLocale(locale), {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 
   return (
-    <section className="min-h-[100dvh] bg-black px-6 pb-20 pt-32 text-white" dir={isHebrew ? "rtl" : "ltr"}>
+    <section className="min-h-[100dvh] bg-black px-6 pb-20 pt-32 text-white" dir={isRtl ? "rtl" : "ltr"}>
       <article className="mx-auto max-w-3xl">
         <h1 className="font-serif text-4xl sm:text-5xl">{content.title}</h1>
         <p className="mt-3 text-sm text-white/60">

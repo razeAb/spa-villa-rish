@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { NavLink } from "react-router-dom";
 import { api } from "../api/client";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, intlLocale, pick } from "../context/LocaleContext.jsx";
 import { downloadBookingPdf } from "../utils/bookingPdf";
 import { SPA_LOCATION } from "../data/spaLocation";
 
@@ -56,6 +56,52 @@ const COPY = {
     googleMaps: "Open in Google Maps",
     preparingPdf: "Preparing PDF…",
   },
+  ar: {
+    verifying: "جارٍ التحقق من الدفع…",
+    confirmTitle: "تم تأكيد الحجز!",
+    confirmSubtitle: "أرسلنا التفاصيل إلى بريدك الإلكتروني. نراك قريبًا.",
+    confirmSubtitleNoEmail: "احفظ تأكيد الحجز أدناه. نراك قريبًا.",
+    confirmReference: "رقم الحجز",
+    confirmWhen: "الموعد",
+    confirmBookedFor: "الحجز",
+    totalLabel: "المبلغ المدفوع",
+    slotTakenTitle: "الموعد محجوز",
+    slotTakenBody: "حجز شخص آخر هذا الموعد قبل اكتمال الدفع. تم إلغاء العملية وسيُعاد المبلغ إلى بطاقتك. يمكنك اختيار موعد آخر.",
+    failedTitle: "لم تتم الموافقة على الدفع",
+    failedBody: "لم يتم خصم أي مبلغ. يمكنك المحاولة مرة أخرى، وإذا تكررت المشكلة تواصل معنا.",
+    errorTitle: "لم نتمكن من التحقق من الدفع",
+    errorBody: "إذا تم الخصم، سنعالج الحجز يدويًا — تواصل معنا وسنرتب كل شيء.",
+    bookAgain: "العودة إلى الحجز",
+    home: "العودة إلى الموقع",
+    downloadPdf: "تنزيل تأكيد الحجز (PDF)",
+    directions: "كيف تصل إلينا",
+    waze: "الملاحة عبر Waze",
+    googleMaps: "الملاحة عبر Google Maps",
+    preparingPdf: "جارٍ تجهيز الملف…",
+  },
+  ru: {
+    verifying: "Проверяем оплату…",
+    confirmTitle: "Бронь подтверждена!",
+    confirmSubtitle: "Мы отправили детали на вашу почту. До скорой встречи!",
+    confirmSubtitleNoEmail: "Сохраните подтверждение брони ниже. До скорой встречи!",
+    confirmReference: "Номер брони",
+    confirmWhen: "Когда",
+    confirmBookedFor: "Услуга",
+    totalLabel: "Оплачено",
+    slotTakenTitle: "Это время уже занято",
+    slotTakenBody: "Кто-то забронировал это время до завершения вашей оплаты. Платёж отменён, деньги вернутся на карту. Пожалуйста, выберите другое время.",
+    failedTitle: "Оплата не прошла",
+    failedBody: "Деньги не списаны. Попробуйте ещё раз, а если ошибка повторится — свяжитесь с нами.",
+    errorTitle: "Не удалось проверить оплату",
+    errorBody: "Если деньги списаны, мы оформим бронь вручную — свяжитесь с нами.",
+    bookAgain: "Вернуться к бронированию",
+    home: "Вернуться на сайт",
+    downloadPdf: "Скачать подтверждение (PDF)",
+    directions: "Как добраться",
+    waze: "Маршрут в Waze",
+    googleMaps: "Маршрут в Google Maps",
+    preparingPdf: "Готовим PDF…",
+  },
 };
 
 const MAX_ATTEMPTS = 6;
@@ -63,7 +109,7 @@ const RETRY_DELAY_MS = 2000;
 
 const formatCurrency = (amount, currency = "ILS", locale = "en") => {
   try {
-    return new Intl.NumberFormat(locale === "he" ? "he-IL" : "en-US", {
+    return new Intl.NumberFormat(intlLocale(locale), {
       style: "currency",
       currency,
       minimumFractionDigits: 0,
@@ -75,7 +121,7 @@ const formatCurrency = (amount, currency = "ILS", locale = "en") => {
 };
 
 const formatWhen = (iso, locale) =>
-  new Date(iso).toLocaleString(locale === "he" ? "he-IL" : "en-US", {
+  new Date(iso).toLocaleString(intlLocale(locale), {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -85,8 +131,8 @@ const formatWhen = (iso, locale) =>
 
 export default function PaymentReturnPage() {
   const { locale } = useLocale();
-  const copy = COPY[locale];
-  const isHebrew = locale === "he";
+  const copy = pick(COPY, locale);
+  const isRtl = isRtlLocale(locale);
   const [state, setState] = useState({ status: "verifying", booking: null });
   const [pdfBusy, setPdfBusy] = useState(false);
 
@@ -169,7 +215,7 @@ export default function PaymentReturnPage() {
           <div className="mx-auto max-w-md space-y-3 rounded-2xl border border-white/15 bg-white/5 p-5 text-sm text-white/80">
             <div className="flex items-center justify-between">
               <span className="text-white/50">{copy.confirmBookedFor}</span>
-              <span className="font-medium text-white">{booking.serviceTitle?.[locale] || booking.serviceTitle?.he}</span>
+              <span className="font-medium text-white">{booking.serviceTitle?.[locale] || booking.serviceTitle?.en || booking.serviceTitle?.he}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-white/50">{copy.confirmWhen}</span>
@@ -186,7 +232,7 @@ export default function PaymentReturnPage() {
           </div>
           <div className="mx-auto max-w-md rounded-2xl border border-white/15 bg-white/5 p-5 text-sm">
             <p className="text-white/50">{copy.directions}</p>
-            <p className="mt-1 font-medium text-white">{SPA_LOCATION.address[locale] || SPA_LOCATION.address.he}</p>
+            <p className="mt-1 font-medium text-white">{pick(SPA_LOCATION.address, locale)}</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <a
                 href={SPA_LOCATION.wazeUrl}
@@ -249,7 +295,7 @@ export default function PaymentReturnPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="min-h-[100dvh] bg-gradient-to-b from-black via-black to-[#050505] px-6 py-20 text-white"
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
     >
       <div className="mx-auto w-full max-w-3xl rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl shadow-black/40">
         {renderBody()}

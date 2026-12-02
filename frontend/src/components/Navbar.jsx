@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { useServices } from "../hooks/useServices";
 import { getFeaturedPackages } from "../utils/featuredPackages";
 
 // These ids are the non-package sections on the homepage — always shown after
 // the live package links below.
 const STATIC_LINKS = [
-  { id: "gallery", label: { he: "גלריה", en: "Gallery" } },
-  { id: "treatments", label: { he: "טיפולים אישיים", en: "Treatments" } },
-  { id: "villa-stay", label: { he: "לינת וילה", en: "Villa Stay" } },
+  { id: "gallery", label: { he: "גלריה", en: "Gallery", ar: "معرض الصور", ru: "Галерея" } },
+  { id: "treatments", label: { he: "טיפולים אישיים", en: "Treatments", ar: "علاجات فردية", ru: "Процедуры" } },
+  { id: "villa-stay", label: { he: "לינת וילה", en: "Villa Stay", ar: "مبيت في الفيلا", ru: "Проживание на вилле" } },
 ];
+
+const NAV_TEXT = {
+  packages: { he: "חבילות", en: "Packages", ar: "الباقات", ru: "Пакеты" },
+  menu: { he: "תפריט", en: "Menu", ar: "القائمة", ru: "Меню" },
+  admin: { he: "כניסת אדמין", en: "Admin login", ar: "دخول المسؤول", ru: "Вход для администратора" },
+};
 
 export default function Navbar() {
   const { locale } = useLocale();
-  const isHebrew = locale === "he";
+  const isRtl = isRtlLocale(locale);
   const { services } = useServices();
 
   const packageLinks = useMemo(() => {
@@ -24,7 +30,7 @@ export default function Navbar() {
         id: `package-${svc.slug}`,
         label: svc.translations?.[locale]?.title || svc.title,
       }));
-    const staticLinks = STATIC_LINKS.map((link) => ({ id: link.id, label: link.label[locale] }));
+    const staticLinks = STATIC_LINKS.map((link) => ({ id: link.id, label: pick(link.label, locale) }));
     return [...featured, ...staticLinks];
   }, [services, locale]);
 
@@ -73,17 +79,17 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setOpen((prev) => !prev)}
-            className={`flex items-center gap-2 text-sm font-light ${isHebrew ? "" : "uppercase tracking-[0.4em]"} text-white/85 transition hover:text-white`}
+            className={`flex items-center gap-2 text-sm font-light ${isRtl ? "" : "uppercase tracking-[0.4em]"} text-white/85 transition hover:text-white`}
             aria-expanded={open}
             aria-haspopup="true"
           >
-            {isHebrew ? "חבילות" : "Packages"}
+            {pick(NAV_TEXT.packages, locale)}
             <FaChevronDown className={`text-[0.65rem] transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
           </button>
           {open && (
             <div
-              className={`absolute top-8 w-48 rounded-xl border border-white/10 bg-black/90 p-3 shadow-xl ${isHebrew ? "right-0 text-right" : "left-1/2 -translate-x-1/2 text-left"}`}
-              dir={isHebrew ? "rtl" : "ltr"}
+              className={`absolute top-8 w-48 rounded-xl border border-white/10 bg-black/90 p-3 shadow-xl ${isRtl ? "right-0 text-right" : "left-1/2 -translate-x-1/2 text-left"}`}
+              dir={isRtl ? "rtl" : "ltr"}
             >
               <div className="flex flex-col gap-1">
                 {packageLinks.map((pkg) => (
@@ -91,7 +97,7 @@ export default function Navbar() {
                     key={pkg.id}
                     href={`#${pkg.id}`}
                     onClick={() => setOpen(false)}
-                    className={`rounded-md px-3 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white ${isHebrew ? "" : "uppercase tracking-[0.3em]"}`}
+                    className={`rounded-md px-3 py-2 text-xs text-white/80 transition hover:bg-white/10 hover:text-white ${isRtl ? "" : "uppercase tracking-[0.3em]"}`}
                   >
                     {pkg.label}
                   </a>
@@ -106,11 +112,11 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
-            className={`text-sm font-light text-white/80 transition hover:text-white ${isHebrew ? "" : "uppercase tracking-[0.4em]"}`}
+            className={`text-sm font-light text-white/80 transition hover:text-white ${isRtl ? "" : "uppercase tracking-[0.4em]"}`}
             aria-expanded={menuOpen}
             aria-controls="site-side-menu"
           >
-            {isHebrew ? "תפריט" : "Menu"}
+            {pick(NAV_TEXT.menu, locale)}
           </button>
           <div className="hidden flex-col gap-[3px] sm:flex">
             <span className="block h-[2px] w-4 bg-emerald-300/80" />
@@ -130,12 +136,12 @@ export default function Navbar() {
           <aside
             id="site-side-menu"
             className={`absolute inset-y-0 w-[280px] bg-black/95 px-6 py-6 text-white shadow-2xl ${
-              isHebrew ? "left-0 text-right" : "right-0 text-left"
+              isRtl ? "left-0 text-right" : "right-0 text-left"
             }`}
-            dir={isHebrew ? "rtl" : "ltr"}
+            dir={isRtl ? "rtl" : "ltr"}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs uppercase tracking-[0.35em] text-white/60">{isHebrew ? "תפריט" : "Menu"}</span>
+              <span className="text-xs uppercase tracking-[0.35em] text-white/60">{pick(NAV_TEXT.menu, locale)}</span>
               <button type="button" className="text-white/70 hover:text-white" onClick={() => setMenuOpen(false)}>
                 X
               </button>
@@ -148,7 +154,7 @@ export default function Navbar() {
                   href={`#${pkg.id}`}
                   onClick={() => setMenuOpen(false)}
                   className={`block rounded-md px-2 py-2 text-sm text-white/80 transition hover:bg-white/10 hover:text-white ${
-                    isHebrew ? "" : "uppercase tracking-[0.25em]"
+                    isRtl ? "" : "uppercase tracking-[0.25em]"
                   }`}
                 >
                   {pkg.label}
@@ -160,11 +166,11 @@ export default function Navbar() {
               <Link
                 to="/admin"
                 className={`inline-flex items-center rounded-full border border-white/30 px-4 py-2 text-xs text-white/80 transition hover:bg-white/10 ${
-                  isHebrew ? "" : "uppercase tracking-[0.3em]"
+                  isRtl ? "" : "uppercase tracking-[0.3em]"
                 }`}
                 onClick={() => setMenuOpen(false)}
               >
-                {isHebrew ? "כניסת אדמין" : "Admin login"}
+                {pick(NAV_TEXT.admin, locale)}
               </Link>
             </div>
           </aside>

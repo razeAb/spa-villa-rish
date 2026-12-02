@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { api } from "../api/client";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, intlLocale, pick } from "../context/LocaleContext.jsx";
 import { getAllServicesForLocale } from "../data/treatments";
 
 const COPY = {
@@ -39,6 +39,10 @@ const COPY = {
     termsLink: "התקנון ומדיניות הביטולים",
     privacyLink: "מדיניות הפרטיות",
     termsJoin: " ואת ",
+    unavailable: "הטיפול שנבחר אינו זמין כרגע.",
+    selectedSlot: "בחירה",
+    reservedSlots: "תורים תפוסים",
+    backToSite: "חזרה לאתר",
     validations: {
       contact: "אנא מלאו שם, טלפון ואימייל.",
       schedule: "בחרו טיפול, תאריך ושעה פנויה.",
@@ -79,11 +83,103 @@ const COPY = {
     termsLink: "terms and cancellation policy",
     privacyLink: "privacy policy",
     termsJoin: " and the ",
+    unavailable: "The selected treatment is not available right now.",
+    selectedSlot: "Selected slot",
+    reservedSlots: "Reserved slots",
+    backToSite: "Back to site",
     validations: {
       contact: "Name, phone, and email are required.",
       schedule: "Pick a treatment, date, and open slot.",
       terms: "Please accept the terms and cancellation policy.",
       serviceUnavailable: "Bookings require a live service connection. Try again soon.",
+    },
+  },
+  ar: {
+    heading: "احجز تجربتك",
+    subtitle: "3 خطوات قصيرة لحجز مثالي.",
+    stepLabels: ["البيانات الشخصية", "اختيار الموعد", "الدفع"],
+    contactTitle: "لمن نحجز؟",
+    nameLabel: "الاسم الكامل",
+    phoneLabel: "رقم الهاتف",
+    emailLabel: "البريد الإلكتروني",
+    marketingLabel: "أرغب في تلقي العروض والمستجدات",
+    contactHint: "نستخدم هذه البيانات فقط لتأكيد الحجز.",
+    calendarTitle: "اختر التاريخ والساعة",
+    serviceLabel: "اختر العلاج",
+    dateLabel: "التاريخ",
+    slotsLabel: "الساعات المتاحة",
+    noSlots: "لا توجد ساعات متاحة في هذا اليوم. جرّب تاريخًا آخر.",
+    paymentTitle: "دفع آمن",
+    paymentDesc: "يتم الدفع عبر نموذج الدفع الآمن من Hyp، وبعد إتمامه ستنتقل إلى تأكيد الحجز.",
+    securePaymentNote: "تُدخل بيانات البطاقة مباشرة لدى Hyp ولا تمر عبر موقعنا.",
+    addOnsTitle: "إضافات",
+    addOnsHint: "اختر إضافات مقابل رسوم إضافية.",
+    addOnsNone: "لا توجد إضافات متاحة لهذه الباقة.",
+    totalLabel: "المجموع للدفع",
+    next: "التالي",
+    back: "رجوع",
+    retryPayment: "حاول مرة أخرى",
+    loadingPayment: "جارٍ تحميل نموذج الدفع الآمن…",
+    paymentFrameTitle: "نموذج دفع آمن",
+    error: "حدث خطأ، يرجى المحاولة مرة أخرى.",
+    slotTaken: "الموعد الذي اخترته حُجز للتو. يرجى اختيار موعد آخر.",
+    termsPrefix: "قرأت وأوافق على ",
+    termsLink: "الشروط وسياسة الإلغاء",
+    privacyLink: "سياسة الخصوصية",
+    termsJoin: " و",
+    unavailable: "العلاج الذي اخترته غير متاح حاليًا.",
+    selectedSlot: "اختيارك",
+    reservedSlots: "مواعيد محجوزة",
+    backToSite: "العودة إلى الموقع",
+    validations: {
+      contact: "يرجى إدخال الاسم والهاتف والبريد الإلكتروني.",
+      schedule: "اختر العلاج والتاريخ وساعة متاحة.",
+      terms: "يجب الموافقة على الشروط وسياسة الإلغاء.",
+      serviceUnavailable: "لإتمام الحجز يجب اختيار علاج متاح في النظام.",
+    },
+  },
+  ru: {
+    heading: "Бронирование",
+    subtitle: "Три простых шага до идеального бронирования.",
+    stepLabels: ["Контакты", "Время", "Оплата"],
+    contactTitle: "На кого оформить бронь?",
+    nameLabel: "Полное имя",
+    phoneLabel: "Телефон",
+    emailLabel: "Эл. почта",
+    marketingLabel: "Хочу получать новости и специальные предложения",
+    contactHint: "Мы используем эти данные только для подтверждения брони.",
+    calendarTitle: "Выберите дату и время",
+    serviceLabel: "Выберите процедуру",
+    dateLabel: "Дата",
+    slotsLabel: "Свободное время",
+    noSlots: "На этот день свободного времени нет. Попробуйте другую дату.",
+    paymentTitle: "Безопасная оплата",
+    paymentDesc: "Оплата проходит в защищённой форме Hyp, после чего вы увидите подтверждение брони.",
+    securePaymentNote: "Данные карты вводятся напрямую в Hyp и не проходят через наш сайт.",
+    addOnsTitle: "Дополнения",
+    addOnsHint: "Выберите дополнительные услуги за отдельную плату.",
+    addOnsNone: "Для этого пакета нет дополнений.",
+    totalLabel: "Итого к оплате",
+    next: "Далее",
+    back: "Назад",
+    retryPayment: "Попробовать снова",
+    loadingPayment: "Загрузка защищённой формы оплаты…",
+    paymentFrameTitle: "Защищённая форма оплаты",
+    error: "Что-то пошло не так. Попробуйте ещё раз.",
+    slotTaken: "Это время только что заняли. Выберите другое.",
+    termsPrefix: "Я прочитал(а) и принимаю ",
+    termsLink: "условия и политику отмены",
+    privacyLink: "политику конфиденциальности",
+    termsJoin: " и ",
+    unavailable: "Выбранная процедура сейчас недоступна.",
+    selectedSlot: "Ваш выбор",
+    reservedSlots: "Занятое время",
+    backToSite: "Вернуться на сайт",
+    validations: {
+      contact: "Укажите имя, телефон и эл. почту.",
+      schedule: "Выберите процедуру, дату и свободное время.",
+      terms: "Необходимо принять условия и политику отмены.",
+      serviceUnavailable: "Для бронирования выберите доступную процедуру.",
     },
   },
 };
@@ -102,7 +198,7 @@ const todayISO = () => toLocalISO(new Date());
 
 const formatCurrency = (amount, currency = "ILS", locale = "en") => {
   try {
-    return new Intl.NumberFormat(locale === "he" ? "he-IL" : "en-US", {
+    return new Intl.NumberFormat(intlLocale(locale), {
       style: "currency",
       currency,
       currencyDisplay: "symbol",
@@ -122,15 +218,15 @@ const buildDateWindow = (locale) => {
     current.setDate(current.getDate() + index);
     return {
       iso: toLocalISO(current),
-      weekday: current.toLocaleDateString(locale === "he" ? "he-IL" : "en-US", { weekday: "short" }),
-      label: current.toLocaleDateString(locale === "he" ? "he-IL" : "en-US", { month: "short", day: "numeric" }),
+      weekday: current.toLocaleDateString(intlLocale(locale), { weekday: "short" }),
+      label: current.toLocaleDateString(intlLocale(locale), { month: "short", day: "numeric" }),
     };
   });
 };
 const formatDateForDisplay = (iso, locale) => {
   const [y, m, d] = iso.split("-").map(Number);
   const dateObj = new Date(y, m - 1, d);
-  return dateObj.toLocaleDateString(locale === "he" ? "he-IL" : "en-US", {
+  return dateObj.toLocaleDateString(intlLocale(locale), {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -148,8 +244,8 @@ const normalizeTitle = (value = "") =>
 
 export default function BookingPage() {
   const { locale } = useLocale();
-  const copy = COPY[locale];
-  const isHebrew = locale === "he";
+  const copy = pick(COPY, locale);
+  const isRtl = isRtlLocale(locale);
   const location = useLocation();
   const locationServiceSlug = location.state?.serviceSlug;
   const locationServiceId = location.state?.serviceId;
@@ -505,7 +601,7 @@ export default function BookingPage() {
           </label>
           <label
             className={`flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white/80 ${
-              isHebrew ? "flex-row-reverse text-right" : ""
+              isRtl ? "flex-row-reverse text-right" : ""
             }`}
           >
             <input
@@ -534,7 +630,7 @@ export default function BookingPage() {
                   <p className="text-white/60">{copy.serviceLabel}</p>
                   {preselectError ? (
                     <p className="text-red-300">
-                      {locale === "he" ? "הטיפול שנבחר אינו זמין כרגע." : "The selected treatment is not available right now."}
+                      {copy.unavailable}
                     </p>
                   ) : (
                     <p className="text-lg font-semibold text-white">
@@ -669,7 +765,7 @@ export default function BookingPage() {
                 {selectedSlot ? (
                   <div className="mt-4 rounded-2xl border border-emerald-200/40 bg-emerald-500/10 px-4 py-3 text-sm text-white">
                     <p className="text-xs uppercase tracking-[0.3em] text-emerald-200">
-                      {locale === "he" ? "בחירה" : "Selected slot"}
+                      {copy.selectedSlot}
                     </p>
                     <p className="mt-1 font-semibold">
                       {formatDateForDisplay(date, locale)} · {selectedSlot.label}
@@ -679,7 +775,7 @@ export default function BookingPage() {
                 {reservedSlots.length ? (
                   <div className="mt-5">
                     <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                      {locale === "he" ? "תורים תפוסים" : "Reserved slots"}
+                      {copy.reservedSlots}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {reservedSlots.map((slot) => (
@@ -759,7 +855,7 @@ export default function BookingPage() {
   };
 
   const stepIndicator = (
-    <div className="flex gap-3 text-xs uppercase tracking-[0.3em] text-white/40" dir={isHebrew ? "rtl" : "ltr"}>
+    <div className="flex gap-3 text-xs uppercase tracking-[0.3em] text-white/40" dir={isRtl ? "rtl" : "ltr"}>
       {copy.stepLabels.map((label, index) => {
         const current = index + 1;
         const active = step === current;
@@ -787,7 +883,7 @@ export default function BookingPage() {
     <motion.section
       {...sectionMotion}
       className="min-h-[100dvh] bg-gradient-to-b from-black via-black to-[#050505] px-6 py-20 text-white"
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
     >
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10">
         <div>
@@ -796,7 +892,7 @@ export default function BookingPage() {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             {stepIndicator}
             <NavLink to="/" className="text-xs text-white/60 hover:text-white">
-              ← {locale === "he" ? "חזרה לאתר" : "Back to site"}
+              ← {copy.backToSite}
             </NavLink>
           </div>
         </div>
@@ -861,7 +957,18 @@ const formatDuration = (minutes, locale) => {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   if (mins === 0) {
-    return locale === "he" ? `${hours} שעות` : `${hours} hr${hours > 1 ? "s" : ""}`;
+    return pick(
+      { he: `${hours} שעות`, en: `${hours} hr${hours > 1 ? "s" : ""}`, ar: `${hours} س`, ru: `${hours} ч` },
+      locale
+    );
   }
-  return locale === "he" ? `${hours} שעות ${mins} דק׳` : `${hours ? `${hours}h ` : ""}${mins}m`;
+  return pick(
+    {
+      he: `${hours} שעות ${mins} דק׳`,
+      en: `${hours ? `${hours}h ` : ""}${mins}m`,
+      ar: `${hours ? `${hours} س ` : ""}${mins} د`,
+      ru: `${hours ? `${hours} ч ` : ""}${mins} мин`,
+    },
+    locale
+  );
 };

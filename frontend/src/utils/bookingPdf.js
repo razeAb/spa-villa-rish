@@ -90,6 +90,72 @@ const TEXT = {
     disclaimer: "This document confirms your booking and payment. It is not a tax invoice or receipt.",
     fileName: "SpaRish-booking",
   },
+  ar: {
+    docTitle: "تأكيد الحجز والدفع",
+    brandLine: "سبا ريش",
+    reference: "رقم الحجز",
+    issued: "تاريخ الإصدار",
+    paid: "مدفوع بالكامل",
+    customer: "بيانات العميل",
+    name: "الاسم",
+    phone: "الهاتف",
+    email: "البريد الإلكتروني",
+    appointment: "تفاصيل الموعد",
+    treatment: "العلاج",
+    date: "التاريخ",
+    time: "الساعة",
+    duration: "المدة",
+    minutes: "دقيقة",
+    address: "العنوان",
+    items: "التفاصيل",
+    description: "الوصف",
+    amount: "المبلغ",
+    addOn: "إضافة",
+    total: "المجموع المدفوع",
+    payment: "تفاصيل الدفع",
+    method: "طريقة الدفع",
+    card: "بطاقة ائتمان",
+    approval: "رقم الموافقة",
+    transaction: "رقم العملية",
+    paidAt: "موعد الدفع",
+    note: "لتغيير الموعد أو الإلغاء، تواصل معنا عبر واتساب.",
+    contact: "واتساب",
+    disclaimer: "هذا المستند تأكيد للحجز والدفع، وليس فاتورة ضريبية أو إيصالًا.",
+    fileName: "SpaRish-booking",
+  },
+  ru: {
+    docTitle: "Подтверждение бронирования и оплаты",
+    brandLine: "Spa Rish",
+    reference: "Номер брони",
+    issued: "Дата выдачи",
+    paid: "Оплачено полностью",
+    customer: "Клиент",
+    name: "Имя",
+    phone: "Телефон",
+    email: "Эл. почта",
+    appointment: "Запись",
+    treatment: "Процедура",
+    date: "Дата",
+    time: "Время",
+    duration: "Длительность",
+    minutes: "мин",
+    address: "Адрес",
+    items: "Детали",
+    description: "Описание",
+    amount: "Сумма",
+    addOn: "Дополнение",
+    total: "Итого оплачено",
+    payment: "Оплата",
+    method: "Способ оплаты",
+    card: "Кредитная карта",
+    approval: "Код подтверждения",
+    transaction: "Номер транзакции",
+    paidAt: "Дата оплаты",
+    note: "Чтобы перенести или отменить запись, напишите нам в WhatsApp.",
+    contact: "WhatsApp",
+    disclaimer: "Этот документ подтверждает бронирование и оплату. Он не является налоговым счётом или квитанцией.",
+    fileName: "SpaRish-booking",
+  },
 };
 
 const escapeHtml = (value) =>
@@ -99,7 +165,7 @@ const escapeHtml = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const intlLocale = (locale) => (locale === "he" ? "he-IL" : "en-GB");
+const intlLocale = (locale) => ({ he: "he-IL", ar: "ar-u-nu-latn", ru: "ru-RU" })[locale] || "en-GB";
 
 const formatDate = (value, locale) =>
   new Date(value).toLocaleDateString(intlLocale(locale), {
@@ -151,7 +217,7 @@ const buildMarkup = (booking, locale) => {
   const addOns = Array.isArray(booking.addOns) ? booking.addOns : [];
   const addOnsTotal = addOns.reduce((sum, a) => sum + Number(a.priceAmount || 0), 0);
   const basePrice = Number(booking.total || 0) - addOnsTotal;
-  const serviceTitle = booking.serviceTitle?.[locale] || booking.serviceTitle?.he || "";
+  const serviceTitle = booking.serviceTitle?.[locale] || booking.serviceTitle?.en || booking.serviceTitle?.he || "";
   const reference = String(booking.reference || "").slice(-8).toUpperCase();
   const timeRange = booking.endUtc
     ? `${formatTime(booking.startUtc, locale)} – ${formatTime(booking.endUtc, locale)}`
@@ -173,8 +239,8 @@ const buildMarkup = (booking, locale) => {
 
   return `
   <div style="width:794px;min-height:1123px;box-sizing:border-box;background:#fff;color:${COLORS.ink};
-              font-family:'Heebo',Arial,sans-serif;font-size:13px;line-height:1.5;display:flex;flex-direction:column;"
-       dir="${locale === "he" ? "rtl" : "ltr"}">
+              font-family:'Heebo','Noto Sans Arabic','Noto Sans',Arial,sans-serif;font-size:13px;line-height:1.5;display:flex;flex-direction:column;"
+       dir="${locale === "he" || locale === "ar" ? "rtl" : "ltr"}">
 
     <div style="background:${COLORS.header};color:#fff;padding:34px 48px 30px;display:flex;align-items:center;justify-content:space-between;">
       <div>
@@ -216,7 +282,7 @@ const buildMarkup = (booking, locale) => {
           ${row(t.date, formatDate(booking.startUtc, locale))}
           ${row(t.time, timeRange, { ltr: true })}
           ${booking.durationMin ? row(t.duration, `${booking.durationMin} ${t.minutes}`) : ""}
-          ${row(t.address, SPA_LOCATION.address[locale] || SPA_LOCATION.address.he)}
+          ${row(t.address, SPA_LOCATION.address[locale] || SPA_LOCATION.address.en)}
         </div>
       </div>
 

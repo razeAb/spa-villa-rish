@@ -34,6 +34,8 @@ const ServiceSchema = new mongoose.Schema(
     translations: {
       en: { type: LocalizedCopySchema },
       he: { type: LocalizedCopySchema },
+      ar: { type: LocalizedCopySchema },
+      ru: { type: LocalizedCopySchema },
     },
     addOns: { type: [AddOnSchema], default: [] },
     isActive: { type: Boolean, default: true },

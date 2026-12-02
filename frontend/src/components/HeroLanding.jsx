@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 
 const COPY = {
   he: {
@@ -18,6 +18,22 @@ const COPY = {
     cta: "View packages",
     scroll: "SCROLL  EXPLORE",
   },
+  ar: {
+    headingLine1: "سبا ريش",
+    headingLine2: "تجربة حمّام فاخرة، علاجات سبا خاصة وإقامة مميّزة في الفيلا",
+    headingLine3:
+      "مجمّع سبا بوتيك مغلق بخصوصية تامة للأزواج، للمجموعات الصغيرة، لحفلات العرائس ولأيام الترابط للشركات (بالدمج مع الفيلا).",
+    cta: "باقاتنا",
+    scroll: "مرّر للمتابعة",
+  },
+  ru: {
+    headingLine1: "SPA RISH",
+    headingLine2: "ХАММАМ И СПА",
+    headingLine3:
+      "Закрытый бутик-спа с полной приватностью для пар, небольших компаний, девичников перед свадьбой и корпоративных тимбилдингов (вместе с виллой).",
+    cta: "Наши пакеты",
+    scroll: "ЛИСТАЙТЕ ВНИЗ",
+  },
 };
 const sectionMotion = {
   initial: { opacity: 0, y: 35 },
@@ -28,8 +44,8 @@ const sectionMotion = {
 
 export default function HeroLanding() {
   const { locale } = useLocale();
-  const isHebrew = locale === "he";
-  const copy = COPY[locale];
+  const isRtl = isRtlLocale(locale);
+  const copy = pick(COPY, locale);
 
   return (
     <motion.section
@@ -53,12 +69,12 @@ export default function HeroLanding() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, ease: "easeOut" }}
-          className={isHebrew ? "font-light text-white" : "uppercase"}
-          dir={isHebrew ? "rtl" : "ltr"}
+          className={isRtl ? "font-light text-white" : "uppercase"}
+          dir={isRtl ? "rtl" : "ltr"}
         >
           <h1
             className={`text-[42px] font-light leading-[1.35] text-white drop-shadow-md sm:text-[52px] ${
-              isHebrew ? "tracking-[0.2em]" : "tracking-[0.62em]"
+              isRtl ? "tracking-[0.2em]" : "tracking-[0.62em]"
             }`}
           >
             {copy.headingLine1}
@@ -70,7 +86,7 @@ export default function HeroLanding() {
           </div>
           <p
             className={`mx-auto mt-5 max-w-[640px] text-[15px] font-light leading-[1.9] text-white drop-shadow-md sm:text-base ${
-              isHebrew ? "" : "normal-case tracking-normal"
+              isRtl ? "" : "normal-case tracking-normal"
             }`}
           >
             {copy.headingLine3}
@@ -85,7 +101,7 @@ export default function HeroLanding() {
               }
             }}
             className={`mt-8 inline-block rounded-full bg-[#c9a35c] px-8 py-3 text-base font-medium text-[#2b1d12] shadow-lg transition hover:bg-[#d8b56f] focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              isHebrew ? "" : "tracking-[0.2em]"
+              isRtl ? "" : "tracking-[0.2em]"
             }`}
           >
             {copy.cta}
@@ -96,7 +112,7 @@ export default function HeroLanding() {
       {/* Scroll indicator */}
       <div
         className={`absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-[11px] text-white/80 ${
-          isHebrew ? "tracking-[0.2em]" : "tracking-[0.7em]"
+          isRtl ? "tracking-[0.2em]" : "tracking-[0.7em]"
         }`}
       >
         {copy.scroll}

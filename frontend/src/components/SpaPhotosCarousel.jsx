@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { useGalleryPhotos } from "../hooks/useGalleryPhotos";
 
 // Fallback only for the rare case the gallery API is unreachable/empty —
@@ -24,9 +24,52 @@ const sectionMotion = {
   transition: { duration: 0.6, ease: "easeOut" },
 };
 
+const GALLERY_COPY = {
+  he: {
+    kicker: "גלריה",
+    heading: "רגעים מהספא",
+    desc: "הצצה לחוויות, לאווירה ולפרטים הקטנים.",
+    prev: "הקודם",
+    next: "הבא",
+    prevLabel: "תמונה קודמת",
+    nextLabel: "תמונה הבאה",
+    goTo: "עבור לתמונה ",
+  },
+  en: {
+    kicker: "Gallery",
+    heading: "Spa Moments",
+    desc: "A look at the atmosphere, details, and spaces.",
+    prev: "Prev",
+    next: "Next",
+    prevLabel: "Previous photo",
+    nextLabel: "Next photo",
+    goTo: "Go to image ",
+  },
+  ar: {
+    kicker: "معرض الصور",
+    heading: "لحظات من السبا",
+    desc: "لمحة عن الأجواء والتفاصيل الصغيرة والمساحات.",
+    prev: "السابق",
+    next: "التالي",
+    prevLabel: "الصورة السابقة",
+    nextLabel: "الصورة التالية",
+    goTo: "انتقل إلى الصورة ",
+  },
+  ru: {
+    kicker: "Галерея",
+    heading: "Моменты спа",
+    desc: "Атмосфера, детали и пространства.",
+    prev: "Назад",
+    next: "Далее",
+    prevLabel: "Предыдущее фото",
+    nextLabel: "Следующее фото",
+    goTo: "Перейти к фото ",
+  },
+};
+
 export default function SpaPhotosCarousel() {
   const { locale } = useLocale();
-  const isHebrew = locale === "he";
+  const isRtl = isRtlLocale(locale);
   const [index, setIndex] = useState(0);
   const { photos } = useGalleryPhotos();
   const images = useMemo(() => {
@@ -45,17 +88,7 @@ export default function SpaPhotosCarousel() {
     return () => clearInterval(timer);
   }, [images.length]);
 
-  const copy = isHebrew
-    ? {
-        kicker: "גלריה",
-        heading: "רגעים מהספא",
-        desc: "הצצה לחוויות, לאווירה ולפרטים הקטנים.",
-      }
-    : {
-        kicker: "Gallery",
-        heading: "Spa Moments",
-        desc: "A look at the atmosphere, details, and spaces.",
-      };
+  const copy = pick(GALLERY_COPY, locale);
 
   const goNext = () => setIndex((prev) => (prev + 1) % images.length);
   const goPrev = () => setIndex((prev) => (prev - 1 + images.length) % images.length);
@@ -72,8 +105,8 @@ export default function SpaPhotosCarousel() {
       <div className="absolute inset-0 bg-lines opacity-20" />
 
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-4 py-16 sm:px-6 md:py-28">
-        <div className={`mb-8 ${isHebrew ? "text-right" : "text-left"}`} dir={isHebrew ? "rtl" : "ltr"}>
-          <p className={`text-xs text-white/70 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.kicker}</p>
+        <div className={`mb-8 ${isRtl ? "text-right" : "text-left"}`} dir={isRtl ? "rtl" : "ltr"}>
+          <p className={`text-xs text-white/70 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.kicker}</p>
           <h2 className="mt-3 font-serif text-4xl sm:text-5xl">{copy.heading}</h2>
           <p className="mt-3 max-w-2xl text-white/70">{copy.desc}</p>
         </div>
@@ -114,17 +147,17 @@ export default function SpaPhotosCarousel() {
             type="button"
             onClick={goPrev}
             className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/40 px-3 py-2 text-xs text-white/90 backdrop-blur transition hover:bg-black/60 sm:left-4 sm:px-4 sm:text-sm"
-            aria-label={isHebrew ? "תמונה קודמת" : "Previous photo"}
+            aria-label={copy.prevLabel}
           >
-            {isHebrew ? "הקודם" : "Prev"}
+            {copy.prev}
           </button>
           <button
             type="button"
             onClick={goNext}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/40 px-3 py-2 text-xs text-white/90 backdrop-blur transition hover:bg-black/60 sm:right-4 sm:px-4 sm:text-sm"
-            aria-label={isHebrew ? "תמונה הבאה" : "Next photo"}
+            aria-label={copy.nextLabel}
           >
-            {isHebrew ? "הבא" : "Next"}
+            {copy.next}
           </button>
 
           <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 sm:bottom-4">
@@ -136,7 +169,7 @@ export default function SpaPhotosCarousel() {
                 className={`h-2 w-2 rounded-full border border-white/40 transition sm:h-2.5 sm:w-2.5 ${
                   idx === index ? "bg-white" : "bg-white/20"
                 }`}
-                aria-label={(isHebrew ? "עבור לתמונה " : "Go to image ") + (idx + 1)}
+                aria-label={copy.goTo + (idx + 1)}
               />
             ))}
           </div>

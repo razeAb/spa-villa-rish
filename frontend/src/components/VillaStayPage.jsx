@@ -2,7 +2,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { FaWhatsapp } from "react-icons/fa";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { useServices } from "../hooks/useServices";
 
 const VILLA_SLUG = "villa-stay";
@@ -20,22 +20,18 @@ export default function VillaStayPage() {
 
   const { locale } = useLocale();
   const { services, loading, error } = useServices();
-  const isHebrew = locale === "he";
+  const isRtl = isRtlLocale(locale);
   const service = services.find((svc) => svc.slug === VILLA_SLUG);
 
-  const copy = isHebrew
-    ? {
-        eyebrow: "חבילות +",
-        heading: "לינה בוילה",
-        price: "₪1,300 — ללילה (לזוג)",
-        cta: "שלחו וואטסאפ",
-      }
-    : {
-        eyebrow: "Packages +",
-        heading: "Villa Overnight Stay",
-        price: "₪1,300 — per night (for two)",
-        cta: "WhatsApp Us",
-      };
+  const copy = pick(
+    {
+      he: { eyebrow: "חבילות +", heading: "לינה בוילה", price: "₪1,300 — ללילה (לזוג)", cta: "שלחו וואטסאפ" },
+      en: { eyebrow: "Packages +", heading: "Villa Overnight Stay", price: "₪1,300 — per night (for two)", cta: "WhatsApp Us" },
+      ar: { eyebrow: "الباقات +", heading: "مبيت في الفيلا", price: "₪1,300 — لليلة (لشخصين)", cta: "راسلونا عبر واتساب" },
+      ru: { eyebrow: "Пакеты +", heading: "Ночь на вилле", price: "₪1 300 — за ночь (на двоих)", cta: "Написать в WhatsApp" },
+    },
+    locale
+  );
 
   if (!loading && !error && !service) return null;
 
@@ -64,20 +60,20 @@ export default function VillaStayPage() {
       {/* Content */}
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[1100px] items-center px-6 py-24 md:px-10">
         <div
-          className={`max-w-[720px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] ${isHebrew ? "text-right" : "text-left"}`}
-          dir={isHebrew ? "rtl" : "ltr"}
+          className={`max-w-[720px] drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] ${isRtl ? "text-right" : "text-left"}`}
+          dir={isRtl ? "rtl" : "ltr"}
         >
-          <p className={`mb-6 text-sm text-white/80 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.eyebrow}</p>
+          <p className={`mb-6 text-sm text-white/80 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.eyebrow}</p>
 
-          <h1 className="font-serif text-[42px] leading-[1.1] sm:text-[56px]">{heading}</h1>
+          <h1 dir="auto" className="font-serif text-[42px] leading-[1.1] sm:text-[56px]">{heading}</h1>
 
           {description ? (
-            <p className="mt-6 text-lg leading-relaxed text-white/90 whitespace-pre-line drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+            <p dir="auto" className="mt-6 text-lg leading-relaxed text-white/90 whitespace-pre-line drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
               {description}
             </p>
           ) : null}
 
-          <p className="mt-8 text-lg italic">{price}</p>
+          <p dir="auto" className="mt-8 text-lg italic">{price}</p>
 
           {/* WhatsApp CTA (no standard booking button) */}
           <a
@@ -85,7 +81,7 @@ export default function VillaStayPage() {
             target="_blank"
             rel="noreferrer"
             className={`mt-8 inline-flex items-center gap-3 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm ring-1 ring-white/10 backdrop-blur transition hover:bg-white/15 ${
-              isHebrew ? "justify-center" : "tracking-widest"
+              isRtl ? "justify-center" : "tracking-widest"
             }`}
           >
             <FaWhatsapp className="text-base" />

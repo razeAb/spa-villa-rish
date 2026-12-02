@@ -95,6 +95,10 @@ router.post("/", auth, async (req, res) => {
       translations: {
         en: translations.en || undefined,
         he: translations.he || undefined,
+        // Optional languages: a translation without a title would fail the
+        // schema's required-title rule and block the whole save, so drop it.
+        ar: translations.ar?.title?.trim() ? translations.ar : undefined,
+        ru: translations.ru?.title?.trim() ? translations.ru : undefined,
       },
       isActive,
       heroImage: String(heroImage || ""),

@@ -3,7 +3,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { getTreatmentsForLocale, getGroupPackagesForLocale } from "../data/treatments";
 
 const BOOKING_LINK = "/booking";
@@ -53,7 +53,7 @@ const buildBookingLinkProps = (service) => {
   };
 };
 
-function Card({ item, isHebrew, priceLabel, ctaLabel }) {
+function Card({ item, isRtl, priceLabel, ctaLabel }) {
   const { to, state } = buildBookingLinkProps(item);
   return (
     <motion.div
@@ -62,18 +62,18 @@ function Card({ item, isHebrew, priceLabel, ctaLabel }) {
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
       className={`group relative rounded-2xl border border-white/10 bg-white/5 p-6 text-white backdrop-blur ring-1 ring-white/10 hover:bg-white/10 ${
-        isHebrew ? "text-right" : "text-left"
+        isRtl ? "text-right" : "text-left"
       }`}
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
     >
       {/* Title + Type */}
-      <div className={`mb-3 flex items-center justify-between gap-3 ${isHebrew ? "flex-row-reverse" : ""}`}>
+      <div className={`mb-3 flex items-center justify-between gap-3 ${isRtl ? "flex-row-reverse" : ""}`}>
         <h3 className="font-serif text-2xl leading-tight">{item.title}</h3>
 
         {item.typeLabel && (
           <span
             className={`shrink-0 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] text-white/80 ${
-              isHebrew ? "tracking-[0.15em]" : "tracking-wide uppercase"
+              isRtl ? "tracking-[0.15em]" : "tracking-wide uppercase"
             }`}
           >
             {item.typeLabel}
@@ -85,7 +85,7 @@ function Card({ item, isHebrew, priceLabel, ctaLabel }) {
       <p className="text-white/85 whitespace-pre-line">{item.description}</p>
 
       {/* Price */}
-      <div className={`mt-5 flex items-center justify-between gap-2 ${isHebrew ? "flex-row-reverse" : ""}`}>
+      <div className={`mt-5 flex items-center justify-between gap-2 ${isRtl ? "flex-row-reverse" : ""}`}>
         <span className="text-lg italic">{item.priceDisplay}</span>
         <span className="text-sm text-white/80">{priceLabel}</span>
       </div>
@@ -95,11 +95,11 @@ function Card({ item, isHebrew, priceLabel, ctaLabel }) {
         to={to}
         state={state}
         className={`mt-6 inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 py-2 text-sm ring-1 ring-white/10 transition hover:bg-white/15 ${
-          isHebrew ? "justify-center" : "tracking-widest"
+          isRtl ? "justify-center" : "tracking-widest"
         }`}
       >
         {ctaLabel}
-        <FaChevronRight className={`text-xs ${isHebrew ? "-scale-x-100" : ""}`} />
+        <FaChevronRight className={`text-xs ${isRtl ? "-scale-x-100" : ""}`} />
       </Link>
     </motion.div>
   );
@@ -107,8 +107,8 @@ function Card({ item, isHebrew, priceLabel, ctaLabel }) {
 
 export default function ServicesPage() {
   const { locale } = useLocale();
-  const isHebrew = locale === "he";
-  const copy = CONTENT[locale];
+  const isRtl = isRtlLocale(locale);
+  const copy = pick(CONTENT, locale);
 
   // Now these contain ALL updated prices & descriptions from RAW_SERVICES
   const massages = getTreatmentsForLocale(locale);
@@ -119,7 +119,7 @@ export default function ServicesPage() {
       {...sectionMotion}
       id="all-services"
       data-section="services"
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
       className="relative isolate min-h-[100dvh] w-full overflow-hidden bg-gradient-to-b from-black via-black/95 to-black text-white"
       style={{ scrollMarginTop: "120px" }}
     >
@@ -129,8 +129,8 @@ export default function ServicesPage() {
 
       <div className="relative z-10 mx-auto max-w-6xl px-6 py-20 md:py-28">
         {/* Header */}
-        <div className={`mb-10 text-center ${isHebrew ? "space-y-2" : ""}`}>
-          <p className={`text-xs text-white/70 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.eyebrow}</p>
+        <div className={`mb-10 text-center ${isRtl ? "space-y-2" : ""}`}>
+          <p className={`text-xs text-white/70 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>{copy.eyebrow}</p>
         </div>
 
         <h2 className="mt-3 text-center font-serif text-4xl sm:text-5xl">{copy.title}</h2>
@@ -138,7 +138,7 @@ export default function ServicesPage() {
 
         {/* Massage Types */}
         <div className="mb-10 mt-10">
-          <h3 className={`mb-4 text-sm text-white/80 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
+          <h3 className={`mb-4 text-sm text-white/80 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
             {copy.massageHeading}
           </h3>
 
@@ -147,7 +147,7 @@ export default function ServicesPage() {
               <Card
                 key={m.slug || m._id}
                 item={m}
-                isHebrew={isHebrew}
+                isRtl={isRtl}
                 priceLabel={copy.priceLabel}
                 ctaLabel={copy.cta}
               />
@@ -157,7 +157,7 @@ export default function ServicesPage() {
 
         {/* Group Packages */}
         <div className="mt-14">
-          <h3 className={`mb-4 text-sm text-white/80 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
+          <h3 className={`mb-4 text-sm text-white/80 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
             {copy.groupHeading}
           </h3>
 
@@ -166,7 +166,7 @@ export default function ServicesPage() {
               <Card
                 key={pkg.slug || pkg._id}
                 item={pkg}
-                isHebrew={isHebrew}
+                isRtl={isRtl}
                 priceLabel={copy.priceLabel}
                 ctaLabel={copy.cta}
               />

@@ -8,6 +8,11 @@ const hyp = require("../utils/hyp");
 const { conflictServiceFilter } = require("../utils/bookingConflicts");
 const { sendBookingConfirmation, sendAdminNotification, isEnabled: mailEnabled } = require("../utils/mailer");
 
+// Hyp's payment page, the invoice and the confirmation email exist only in
+// Hebrew and English. Arabic and Russian visitors get English, the same
+// fallback the website uses for untranslated text.
+const docLang = (lang) => (!lang || lang === "he" ? "he" : "en");
+
 const router = express.Router();
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -39,6 +44,8 @@ const bookingSummary = (booking, service, payment) => ({
   serviceTitle: {
     he: service?.translations?.he?.title || service?.title || "",
     en: service?.translations?.en?.title || service?.title || "",
+    ar: service?.translations?.ar?.title || service?.translations?.en?.title || service?.title || "",
+    ru: service?.translations?.ru?.title || service?.translations?.en?.title || service?.title || "",
   },
   addOns: (booking.addOns || []).map((addOn) => ({ title: addOn.title, priceAmount: addOn.priceAmount })),
   payment: payment
@@ -131,13 +138,13 @@ router.post("/checkout", async (req, res) => {
         marketingOptIn: Boolean(marketingOptIn),
         startUtc: start.toJSDate(),
         note: typeof note === "string" ? note.trim() : "",
-        lang: lang === "en" ? "en" : "he",
+        lang: docLang(lang),
       },
     });
 
     const { first, last } = splitName(customerName);
     const serviceTitle = service.translations?.he?.title || service.title;
-    const invoiceLang = lang === "en" ? "en" : "he";
+    const invoiceLang = docLang(lang);
     const invoiceItems = [
       { description: service.translations?.[invoiceLang]?.title || service.title, unitPrice: Number(service.priceAmount) },
       ...resolvedAddOns.map((addOn) => ({ description: addOn.title, unitPrice: Number(addOn.priceAmount || 0) })),
@@ -151,7 +158,7 @@ router.post("/checkout", async (req, res) => {
       clientLName: last,
       email: customerEmail.trim(),
       cell: phone.trim(),
-      lang,
+      lang: invoiceLang,
       items: invoiceItems,
     });
 
@@ -281,7 +288,7 @@ router.post("/hyp/confirm", async (req, res) => {
     payment.bookingId = booking._id;
     await payment.save();
 
-    const emailLang = draft.lang === "en" ? "en" : "he";
+    const emailLang = docLang(draft.lang);
     const customerServiceTitle = service.translations?.[emailLang]?.title || service.title;
     const adminServiceTitle = service.translations?.he?.title || service.title;
     // fire-and-forget to keep response fast

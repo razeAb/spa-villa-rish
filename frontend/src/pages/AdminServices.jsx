@@ -52,6 +52,14 @@ const T = {
     addTitle: "הוספת שירות",
     add: "הוסף שירות",
     description: "תיאור (לא חובה)",
+    otherLangs: "ערבית ורוסית",
+    otherLangsHint: "שדה ריק יוצג באנגלית. שם החבילה חובה כדי שהתרגום יישמר.",
+    titleAr: "שם בערבית",
+    titleRu: "שם ברוסית",
+    priceDisplayAr: "תצוגת מחיר בערבית",
+    priceDisplayRu: "תצוגת מחיר ברוסית",
+    descriptionAr: "תיאור בערבית",
+    descriptionRu: "תיאור ברוסית",
     addOns: "תוספות",
     addOnName: "שם תוספת",
     addOnDescription: "תיאור",
@@ -102,6 +110,14 @@ const T = {
     addTitle: "Add service",
     add: "Add service",
     description: "Description (optional)",
+    otherLangs: "Arabic & Russian",
+    otherLangsHint: "Empty fields show the English text. A name is required for the translation to be saved.",
+    titleAr: "Arabic name",
+    titleRu: "Russian name",
+    priceDisplayAr: "Arabic price display",
+    priceDisplayRu: "Russian price display",
+    descriptionAr: "Arabic description",
+    descriptionRu: "Russian description",
     addOns: "Add-ons",
     addOnName: "Add-on name",
     addOnDescription: "Description",
@@ -178,6 +194,12 @@ export default function AdminServices() {
           category: svc.category || "massage",
           priceDisplayHe: svc?.translations?.he?.priceDisplay || "",
           priceDisplayEn: svc?.translations?.en?.priceDisplay || svc.priceDisplay || "",
+          titleAr: svc?.translations?.ar?.title || "",
+          titleRu: svc?.translations?.ru?.title || "",
+          priceDisplayAr: svc?.translations?.ar?.priceDisplay || "",
+          priceDisplayRu: svc?.translations?.ru?.priceDisplay || "",
+          descriptionAr: svc?.translations?.ar?.description || "",
+          descriptionRu: svc?.translations?.ru?.description || "",
           durationMin: svc.durationMin || "",
           description: localizedDescription,
           isActive: svc.isActive !== false,
@@ -281,6 +303,19 @@ export default function AdminServices() {
           title: draft.titleHe,
           priceDisplay: draft.priceDisplayHe,
           ...(lang === "he" ? { description: draft.description } : {}),
+        },
+        // Arabic/Russian are optional; the server drops one without a title.
+        ar: {
+          ...(prevTranslations.ar || {}),
+          title: (draft.titleAr || "").trim(),
+          priceDisplay: draft.priceDisplayAr || "",
+          description: draft.descriptionAr || "",
+        },
+        ru: {
+          ...(prevTranslations.ru || {}),
+          title: (draft.titleRu || "").trim(),
+          priceDisplay: draft.priceDisplayRu || "",
+          description: draft.descriptionRu || "",
         },
       };
       await api.upsertService({
@@ -563,6 +598,76 @@ export default function AdminServices() {
                             rows={6}
                           />
                         </label>
+
+                        <details className="w-full rounded-lg border border-white/10 bg-white/5 p-3">
+                          <summary className="cursor-pointer text-sm text-white/80">
+                            {T[lang].otherLangs}
+                            {drafts[svc._id]?.titleAr || drafts[svc._id]?.titleRu ? " ✓" : ""}
+                          </summary>
+                          <p className="mt-2 text-[11px] text-white/50">{T[lang].otherLangsHint}</p>
+                          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <label className="text-xs text-white/70">
+                              {T[lang].titleAr}
+                              <input
+                                type="text"
+                                dir="rtl"
+                                value={drafts[svc._id]?.titleAr ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "titleAr", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-white"
+                              />
+                            </label>
+                            <label className="text-xs text-white/70">
+                              {T[lang].titleRu}
+                              <input
+                                type="text"
+                                dir="ltr"
+                                value={drafts[svc._id]?.titleRu ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "titleRu", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-white"
+                              />
+                            </label>
+                            <label className="text-xs text-white/70">
+                              {T[lang].priceDisplayAr}
+                              <input
+                                type="text"
+                                dir="rtl"
+                                value={drafts[svc._id]?.priceDisplayAr ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "priceDisplayAr", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-white"
+                              />
+                            </label>
+                            <label className="text-xs text-white/70">
+                              {T[lang].priceDisplayRu}
+                              <input
+                                type="text"
+                                dir="ltr"
+                                value={drafts[svc._id]?.priceDisplayRu ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "priceDisplayRu", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-white"
+                              />
+                            </label>
+                            <label className="text-xs text-white/70 sm:col-span-2">
+                              {T[lang].descriptionAr}
+                              <textarea
+                                dir="rtl"
+                                value={drafts[svc._id]?.descriptionAr ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "descriptionAr", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm leading-relaxed text-white"
+                                rows={4}
+                              />
+                            </label>
+                            <label className="text-xs text-white/70 sm:col-span-2">
+                              {T[lang].descriptionRu}
+                              <textarea
+                                dir="ltr"
+                                value={drafts[svc._id]?.descriptionRu ?? ""}
+                                onChange={(e) => handleDraftChange(svc._id, "descriptionRu", e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm leading-relaxed text-white"
+                                rows={4}
+                              />
+                            </label>
+                          </div>
+                        </details>
 
                         <div className="flex w-full flex-wrap items-center gap-4 rounded-lg border border-white/10 bg-white/5 p-3">
                           <div className="flex items-center gap-3">

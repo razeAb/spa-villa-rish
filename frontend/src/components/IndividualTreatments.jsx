@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { useLocale } from "../context/LocaleContext.jsx";
+import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { getTreatmentsForLocale } from "../data/treatments";
 import { useServices } from "../hooks/useServices";
 
@@ -29,6 +29,20 @@ const COPY = {
     priceLabel: "Price:",
     cta: "Book Now",
   },
+  ar: {
+    eyebrow: "علاجات فردية",
+    title: "علاجات شخصية",
+    description: "اختر علاجًا فرديًا واحجزه بنقرة واحدة.",
+    priceLabel: "السعر:",
+    cta: "احجز الآن",
+  },
+  ru: {
+    eyebrow: "Индивидуальные процедуры",
+    title: "Персональные процедуры",
+    description: "Выберите процедуру и забронируйте в один клик.",
+    priceLabel: "Цена:",
+    cta: "Забронировать",
+  },
 };
 
 const buildBookingLinkProps = (service) => {
@@ -48,7 +62,7 @@ const buildBookingLinkProps = (service) => {
   };
 };
 
-function TreatmentCard({ item, isHebrew, priceLabel, ctaLabel }) {
+function TreatmentCard({ item, isRtl, priceLabel, ctaLabel }) {
   const { to, state } = buildBookingLinkProps(item);
   return (
     <motion.div
@@ -57,16 +71,16 @@ function TreatmentCard({ item, isHebrew, priceLabel, ctaLabel }) {
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.45, ease: "easeOut" }}
       className={`group relative rounded-2xl border border-white/10 bg-white/5 p-6 text-white backdrop-blur ring-1 ring-white/10 hover:bg-white/10 ${
-        isHebrew ? "text-right" : "text-left"
+        isRtl ? "text-right" : "text-left"
       }`}
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
     >
-      <div className={`mb-3 flex items-center justify-between gap-3 ${isHebrew ? "flex-row-reverse" : ""}`}>
-        <h3 className="font-serif text-2xl leading-tight">{item.title}</h3>
+      <div className={`mb-3 flex items-center justify-between gap-3 ${isRtl ? "flex-row-reverse" : ""}`}>
+        <h3 dir="auto" className="font-serif text-2xl leading-tight">{item.title}</h3>
         {item.typeLabel ? (
           <span
             className={`shrink-0 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] text-white/80 ${
-              isHebrew ? "tracking-[0.15em]" : "tracking-wide uppercase"
+              isRtl ? "tracking-[0.15em]" : "tracking-wide uppercase"
             }`}
           >
             {item.typeLabel}
@@ -74,10 +88,10 @@ function TreatmentCard({ item, isHebrew, priceLabel, ctaLabel }) {
         ) : null}
       </div>
 
-      <p className="text-white/85 whitespace-pre-line">{item.description}</p>
+      <p dir="auto" className="text-white/85 whitespace-pre-line">{item.description}</p>
 
-      <div className={`mt-5 flex items-center justify-between gap-2 ${isHebrew ? "flex-row-reverse" : ""}`}>
-        <span className="text-lg italic">{item.priceDisplay}</span>
+      <div className={`mt-5 flex items-center justify-between gap-2 ${isRtl ? "flex-row-reverse" : ""}`}>
+        <span dir="auto" className="text-lg italic">{item.priceDisplay}</span>
         <span className="text-sm text-white/80">{priceLabel}</span>
       </div>
 
@@ -85,7 +99,7 @@ function TreatmentCard({ item, isHebrew, priceLabel, ctaLabel }) {
         to={to}
         state={state}
         className={`mt-6 inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 py-2 text-sm ring-1 ring-white/10 transition hover:bg-white/15 ${
-          isHebrew ? "justify-center" : "tracking-widest"
+          isRtl ? "justify-center" : "tracking-widest"
         }`}
       >
         {ctaLabel}
@@ -96,8 +110,8 @@ function TreatmentCard({ item, isHebrew, priceLabel, ctaLabel }) {
 
 export default function IndividualTreatments() {
   const { locale } = useLocale();
-  const isHebrew = locale === "he";
-  const copy = COPY[locale];
+  const isRtl = isRtlLocale(locale);
+  const copy = pick(COPY, locale);
   const { services, loading, error } = useServices();
 
   // The database decides what's listed: every active service in the "massage" (personal treatments)
@@ -132,7 +146,7 @@ export default function IndividualTreatments() {
       {...sectionMotion}
       id="treatments"
       data-section="treatments"
-      dir={isHebrew ? "rtl" : "ltr"}
+      dir={isRtl ? "rtl" : "ltr"}
       className="relative isolate min-h-[100dvh] w-full overflow-hidden bg-cover bg-center bg-no-repeat text-white"
       style={{ backgroundImage: "url('/spa-photos/DSC_6879.jpg')", scrollMarginTop: "120px" }}
     >
@@ -144,7 +158,7 @@ export default function IndividualTreatments() {
 
       <div className="relative z-10 mx-auto max-w-6xl px-6 py-20 md:py-28">
         <div className="mb-10 text-center">
-          <p className={`text-xs text-white/70 ${isHebrew ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
+          <p className={`text-xs text-white/70 ${isRtl ? "tracking-[0.2em]" : "uppercase tracking-[0.35em]"}`}>
             {copy.eyebrow}
           </p>
           <h2 className="mt-3 font-serif text-4xl sm:text-5xl">{copy.title}</h2>
@@ -156,7 +170,7 @@ export default function IndividualTreatments() {
             <TreatmentCard
               key={treatment.slug || treatment._id}
               item={treatment}
-              isHebrew={isHebrew}
+              isRtl={isRtl}
               priceLabel={copy.priceLabel}
               ctaLabel={copy.cta}
             />

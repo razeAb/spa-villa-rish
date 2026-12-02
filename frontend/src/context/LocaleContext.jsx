@@ -1,18 +1,61 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
+// Site languages. Hebrew is the default. Arabic and Russian were added later:
+// any text that has no Arabic/Russian version yet falls back to English
+// (see withLocaleFallback below and the `pick` helper).
+export const LOCALES = [
+  { code: "he", label: "עברית", dir: "rtl", intl: "he-IL" },
+  { code: "en", label: "English", dir: "ltr", intl: "en-GB" },
+  // Latin digits: Arabic speakers in Israel read prices/dates in 0-9.
+  { code: "ar", label: "العربية", dir: "rtl", intl: "ar-u-nu-latn" },
+  { code: "ru", label: "Русский", dir: "ltr", intl: "ru-RU" },
+];
+
+const LOCALE_CODES = LOCALES.map((l) => l.code);
+const STORAGE_KEY = "spa-rish/locale";
+
+export const isRtlLocale = (locale) => LOCALES.find((l) => l.code === locale)?.dir === "rtl";
+
+// BCP-47 tag for Intl / toLocaleDateString.
+export const intlLocale = (locale) => LOCALES.find((l) => l.code === locale)?.intl || "en-GB";
+
+// Pick the entry for `locale` from a { he, en, ar, ru } object, falling back
+// to English, then Hebrew.
+export const pick = (dict, locale) => {
+  if (!dict) return dict;
+  return dict[locale] ?? dict.en ?? dict.he;
+};
+
+const readStoredLocale = () => {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return LOCALE_CODES.includes(stored) ? stored : "he";
+  } catch {
+    return "he";
+  }
+};
+
 const LocaleContext = createContext(null);
 
 export function LocaleProvider({ children }) {
-  const [locale, setLocale] = useState("he");
+  const [locale, setLocaleState] = useState(readStoredLocale);
 
   useEffect(() => {
-    document.documentElement.lang = locale === "he" ? "he" : "en";
-    document.documentElement.dir = locale === "he" ? "rtl" : "ltr";
+    document.documentElement.lang = locale;
+    document.documentElement.dir = isRtlLocale(locale) ? "rtl" : "ltr";
   }, [locale]);
 
-  const toggleLocale = () => setLocale((prev) => (prev === "he" ? "en" : "he"));
+  const setLocale = (next) => {
+    if (!LOCALE_CODES.includes(next)) return;
+    setLocaleState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      /* ignore */
+    }
+  };
 
-  return <LocaleContext.Provider value={{ locale, toggleLocale }}>{children}</LocaleContext.Provider>;
+  return <LocaleContext.Provider value={{ locale, setLocale }}>{children}</LocaleContext.Provider>;
 }
 
 export function useLocale() {
