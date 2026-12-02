@@ -4,7 +4,7 @@ import AdminNav from "../components/AdminNav.jsx";
 
 const T = {
   he: {
-    title: "ספא וילה ריש · אדמין",
+    title: "ספא ריש · אדמין",
     calendar: "לוח שנה",
     services: "שירותים",
     back: "חזרה לאתר",
@@ -48,7 +48,7 @@ const T = {
     dow: ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"],
   },
   en: {
-    title: "Spa Villa Rish · Admin",
+    title: "Spa Rish · Admin",
     calendar: "Calendar",
     services: "Services",
     back: "← Back to site",

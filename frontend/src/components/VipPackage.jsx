@@ -43,6 +43,7 @@ export default function VipPackage() {
   const heading = service?.translations?.[locale]?.title || service?.title || copy.heading;
   const price = service?.translations?.[locale]?.priceDisplay || service?.priceDisplay || copy.price;
   const description = service?.translations?.[locale]?.description || service?.description || "";
+  const heroImage = service?.heroImage || "/photos/vipPackage.jpeg";
 
   return (
     <motion.section
@@ -50,7 +51,7 @@ export default function VipPackage() {
       data-section="vip"
       id="packages"
       className="relative isolate min-h-[100dvh] w-full overflow-hidden bg-cover bg-center bg-no-repeat text-white"
-      style={{ backgroundImage: "url('/photos/vipPackage.jpeg')", scrollMarginTop: "120px" }}
+      style={{ backgroundImage: `url('${heroImage}')`, scrollMarginTop: "120px" }}
     >
       {/* Overlays */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/20 to-transparent" />

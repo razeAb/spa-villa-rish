@@ -26,7 +26,7 @@ const COLORS = {
 const TEXT = {
   he: {
     docTitle: "אישור הזמנה ותשלום",
-    brandLine: "ספא וילה ריש",
+    brandLine: "ספא ריש",
     reference: "מספר הזמנה",
     issued: "תאריך הפקה",
     paid: "שולם במלואו",
@@ -59,7 +59,7 @@ const TEXT = {
   },
   en: {
     docTitle: "Booking & Payment Confirmation",
-    brandLine: "Spa Villa Rish",
+    brandLine: "Spa Rish",
     reference: "Booking no.",
     issued: "Issued",
     paid: "Paid in full",
