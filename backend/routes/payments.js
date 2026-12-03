@@ -6,6 +6,7 @@ const Service = require("../models/Service");
 const Booking = require("../models/Booking");
 const hyp = require("../utils/hyp");
 const { conflictServiceFilter } = require("../utils/bookingConflicts");
+const { villaClash } = require("../utils/villaConflicts");
 const { sendBookingConfirmation, sendAdminNotification, isEnabled: mailEnabled } = require("../utils/mailer");
 
 // Hyp's payment page, the invoice and the confirmation email exist only in
@@ -18,12 +19,12 @@ const router = express.Router();
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const findClash = async (serviceId, startUtc, endUtc) =>
-  Booking.findOne({
+  (await Booking.findOne({
     ...(await conflictServiceFilter(serviceId)),
     status: { $ne: "canceled" },
     startUtc: { $lt: endUtc },
     endUtc: { $gt: startUtc },
-  });
+  })) || (await villaClash(serviceId, startUtc, endUtc));
 
 const splitName = (fullName = "") => {
   const parts = fullName.trim().split(/\s+/);

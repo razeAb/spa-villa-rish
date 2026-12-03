@@ -7,6 +7,7 @@ const auth = require('../utils/authMiddleware'); // מאמת JWT לממשקים 
 const { sendBookingConfirmation, sendAdminNotification } = require('../utils/mailer');
 const hyp = require('../utils/hyp');
 const { conflictServiceFilter } = require('../utils/bookingConflicts');
+const { villaClash } = require('../utils/villaConflicts');
 const router = express.Router();
 
 const buildSlotWindow = async (serviceId, startIso) => {
@@ -32,7 +33,7 @@ const hasClash = async (serviceId, startUtc, endUtc, excludeId = null) => {
   if (excludeId) {
     filter._id = { $ne: excludeId };
   }
-  return Booking.findOne(filter);
+  return (await Booking.findOne(filter)) || (await villaClash(serviceId, startUtc, endUtc));
 };
 
 // Returns the customer's money through Hyp when a paid booking is canceled or deleted.

@@ -5,6 +5,7 @@ const Service = require("../models/Service");
 const Settings = require("../models/Settings");
 const { generateSlotsForDate } = require("../utils/availability");
 const { conflictServiceFilter } = require("../utils/bookingConflicts");
+const { isVillaService, villaBusyIntervals } = require("../utils/villaConflicts");
 const { DEFAULT_OPENING_HOURS, normalizeOpeningHours } = require("../utils/openingHours");
 const router = express.Router();
 
@@ -38,6 +39,12 @@ router.get("/", async (req, res) => {
       startUtc: { $lt: dayEndUtc.toJSDate() },
       endUtc: { $gt: dayStartUtc.toJSDate() },
     }).lean();
+
+    // The villa stay spans into the next day(s), so look at villa bookings over its whole length.
+    if (await isVillaService(service)) {
+      const reach = dayEndUtc.plus({ minutes: service.durationMin });
+      existing.push(...(await villaBusyIntervals(dayStartUtc.toJSDate(), reach.toJSDate())));
+    }
 
     const slots = generateSlotsForDate({
       dateISO: date,
