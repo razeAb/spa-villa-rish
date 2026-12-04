@@ -3,7 +3,8 @@ const { DateTime } = require("luxon");
 const Booking = require("../models/Booking");
 const Service = require("../models/Service");
 const Settings = require("../models/Settings");
-const { generateSlotsForDate } = require("../utils/availability");
+const { generateSlotsForDate, generateFixedSlotsForDate } = require("../utils/availability");
+const { PACKAGE_START_TIMES, PACKAGE_DURATION_MIN, isPackage } = require("../utils/packageSlots");
 const { conflictServiceFilter } = require("../utils/bookingConflicts");
 const { isVillaService, villaBusyIntervals } = require("../utils/villaConflicts");
 const { DEFAULT_OPENING_HOURS, normalizeOpeningHours } = require("../utils/openingHours");
@@ -25,7 +26,8 @@ router.get("/", async (req, res) => {
     const defaultSpec = DEFAULT_OPENING_HOURS.find((h) => h.dow === dow);
     const openingSpec = weeklyOpening.find((h) => h.dow === dow) || defaultSpec;
     const reserved = [];
-    if (!openingSpec) {
+    const fixedWindows = isPackage(service);
+    if (!openingSpec && !fixedWindows) {
       return res.json({ slots: [], reserved });
     }
 
@@ -46,15 +48,23 @@ router.get("/", async (req, res) => {
       existing.push(...(await villaBusyIntervals(dayStartUtc.toJSDate(), reach.toJSDate())));
     }
 
-    const slots = generateSlotsForDate({
-      dateISO: date,
-      tz: "Asia/Jerusalem",
-      serviceDurationMin: service.durationMin,
-      bufferMin: settings?.bufferMin ?? 5,
-      slotStepMin: settings?.slotStepMin ?? 120,
-      openingSpec,
-      existingBookingsUtc: existing,
-    });
+    const slots = fixedWindows
+      ? generateFixedSlotsForDate({
+          dateISO: date,
+          tz: "Asia/Jerusalem",
+          startTimes: PACKAGE_START_TIMES,
+          durationMin: PACKAGE_DURATION_MIN, // the spa part only, even for packages that include the suite
+          existingBookingsUtc: existing,
+        })
+      : generateSlotsForDate({
+          dateISO: date,
+          tz: "Asia/Jerusalem",
+          serviceDurationMin: service.durationMin,
+          bufferMin: settings?.bufferMin ?? 5,
+          slotStepMin: settings?.slotStepMin ?? 120,
+          openingSpec,
+          existingBookingsUtc: existing,
+        });
 
     const reservedSlots = existing
       .map((booking) => {

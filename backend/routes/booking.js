@@ -5,7 +5,8 @@ const Service = require('../models/Service');
 const Payment = require('../models/Payment');
 const auth = require('../utils/authMiddleware'); // מאמת JWT לממשקים של מנהל
 const { sendBookingConfirmation, sendAdminNotification } = require('../utils/mailer');
-const hyp = require('../utils/hyp');
+const { refundBookingPayment } = require('../utils/refunds');
+const { spaBlockMinutes } = require('../utils/packageSlots');
 const { conflictServiceFilter } = require('../utils/bookingConflicts');
 const { villaClash } = require('../utils/villaConflicts');
 const router = express.Router();
@@ -15,7 +16,7 @@ const buildSlotWindow = async (serviceId, startIso) => {
   if (!service) return { error: 'Service not found', status: 404 };
   const start = DateTime.fromISO(startIso, { zone: 'utc' });
   if (!start.isValid) return { error: 'Invalid start datetime' };
-  const end = start.plus({ minutes: service.durationMin });
+  const end = start.plus({ minutes: spaBlockMinutes(service) });
   return {
     start: start.toJSDate(),
     end: end.toJSDate(),
@@ -34,19 +35,6 @@ const hasClash = async (serviceId, startUtc, endUtc, excludeId = null) => {
     filter._id = { $ne: excludeId };
   }
   return (await Booking.findOne(filter)) || (await villaClash(serviceId, startUtc, endUtc));
-};
-
-// Returns the customer's money through Hyp when a paid booking is canceled or deleted.
-// Mock (pre-Hyp) payments only have their DB status updated.
-const refundBookingPayment = async (paymentId) => {
-  const payment = await Payment.findById(paymentId);
-  if (!payment || payment.status === 'refunded') return;
-  if (payment.provider === 'hyp' && payment.status === 'captured' && payment.hypTransId) {
-    const reversal = await hyp.reverseTransaction(payment.hypTransId, payment.amount);
-    payment.hypRefundId = reversal.refundId || '';
-  }
-  payment.status = 'refunded';
-  await payment.save();
 };
 
 // Customer bookings are created in routes/payments.js once Hyp confirms the charge.
@@ -144,6 +132,10 @@ router.put('/:id', auth, async (req,res) => {
 
     if (typeof status === 'string') {
       update.status = status;
+      if (status === 'canceled' && booking.status !== 'canceled') {
+        update.canceledAt = new Date();
+        update.canceledBy = 'admin';
+      }
       if (booking.paymentId) {
         if (status === 'canceled' && booking.paymentStatus !== 'refunded') {
           refundNeeded = true;

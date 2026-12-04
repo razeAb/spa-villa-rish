@@ -4,31 +4,32 @@ import { Link } from "react-router-dom";
 import { useLocale, isRtlLocale, pick } from "../context/LocaleContext.jsx";
 import { useServices } from "../hooks/useServices";
 
-const VIP_SLUG = "bff-moments";
+// The BFF package as it exists in the database (the starter catalog called it "bff-moments").
+const VIP_SLUG = "bff-group";
 
 const COPY = {
   he: {
     kicker: "חבילות +",
     heading: "רגעי BFF",
-    price: "₪400–₪500 למשתתפת",
+    price: "₪550 לאדם",
     cta: "שריין מקום",
   },
   en: {
     kicker: "Packages +",
     heading: "BFF Moments",
-    price: "₪400–₪500 per participant",
+    price: "₪550 per person",
     cta: "Book Now",
   },
   ar: {
     kicker: "الباقات +",
     heading: "لحظات BFF",
-    price: "₪400–₪500 للمشاركة",
+    price: "₪550 للشخص",
     cta: "احجز الآن",
   },
   ru: {
     kicker: "Пакеты +",
     heading: "Моменты BFF",
-    price: "₪400–₪500 за участницу",
+    price: "₪550 за человека",
     cta: "Забронировать",
   },
 };

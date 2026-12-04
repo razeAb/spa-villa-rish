@@ -28,6 +28,7 @@ npm run dev        # starts nodemon on http://localhost:4000
 | `HYP_PASSP` | Hyp API password "PassP" — not the portal login password. |
 | `HYP_BASE_URL` | Optional override of `https://pay.hyp.co.il/p/`. |
 | `HYP_SEND_INVOICE` | `true` to have Hyp Invoice email the customer a legal receipt/tax invoice per payment (set the document type in the Hyp portal first). |
+| `SITE_URL` | Public address of the website, e.g. `https://spa-rish.co.il`. Used for the "Cancel booking" link in confirmation emails. If unset, the address the customer paid from is used. |
 
 > Keep `.env` files out of version control (see `backend/.gitignore`).
 
@@ -38,6 +39,7 @@ npm run dev        # starts nodemon on http://localhost:4000
 - `POST /api/services` – create/update services (admin JWT required).
 - `GET /api/availability` – returns open slots for a service on a given date.
 - `GET /api/bookings` – list bookings (admin auth required).
+- `GET /api/self-cancel/:token` / `POST /api/self-cancel/:token` – public: the customer views or cancels their booking from the emailed link. More than 3 days ahead, the Hyp payment is refunded automatically.
 - `PUT /api/bookings/:id` – update booking time/status/note (admin auth required).
 - `POST /api/payments/checkout` – validates a booking request and returns a signed Hyp payment page URL.
 - `POST /api/payments/hyp/confirm` – verifies the Hyp success redirect with Hyp, then creates the booking.

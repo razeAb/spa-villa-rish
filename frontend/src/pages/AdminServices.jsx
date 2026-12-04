@@ -34,6 +34,9 @@ const T = {
     titleEn: "שם באנגלית",
     duration: "משך (דק׳)",
     priceAmount: "מחיר",
+    minParticipants: "מינ׳ משתתפים",
+    maxParticipants: "מקס׳ משתתפים",
+    participantsHint: "מילוי מינימום הופך את המחיר למחיר למשתתף/ת: הלקוח בוחר כמה משתתפים ומשלם מחיר × מספר. ריק = מחיר אחד להזמנה. מקסימום ריק = עד 20.",
     priceDisplayHe: "תצוגת מחיר בעברית",
     category: "מדור באתר",
     categoryMassage: "טיפולים אישיים",
@@ -92,6 +95,9 @@ const T = {
     titleEn: "English name",
     duration: "Duration (min)",
     priceAmount: "Price amount",
+    minParticipants: "Min participants",
+    maxParticipants: "Max participants",
+    participantsHint: "Setting a minimum makes the price per participant: the customer picks how many and pays price × count. Blank = one price per booking. Blank maximum = up to 20.",
     priceDisplayHe: "Hebrew price display",
     category: "Site section",
     categoryMassage: "Personal treatments",
@@ -191,6 +197,8 @@ export default function AdminServices() {
           titleHe: svc?.translations?.he?.title || "",
           titleEn: svc?.translations?.en?.title || svc.title || "",
           priceAmount: svc.priceAmount || "",
+          minParticipants: svc.minParticipants || "",
+          maxParticipants: svc.maxParticipants || "",
           category: svc.category || "massage",
           priceDisplayHe: svc?.translations?.he?.priceDisplay || "",
           priceDisplayEn: svc?.translations?.en?.priceDisplay || svc.priceDisplay || "",
@@ -324,6 +332,8 @@ export default function AdminServices() {
         description: draft.description,
         durationMin: Number(draft.durationMin),
         priceAmount: Number(draft.priceAmount),
+        minParticipants: Number(draft.minParticipants) || 0,
+        maxParticipants: Number(draft.maxParticipants) || 0,
         priceDisplay: draft.priceDisplayEn || draft.priceDisplayHe,
         category: draft.category,
         isActive: Boolean(draft.isActive),
@@ -554,6 +564,29 @@ export default function AdminServices() {
                               value={drafts[svc._id]?.priceAmount ?? ""}
                               onChange={(e) => handleDraftChange(svc._id, "priceAmount", e.target.value)}
                               className="mt-1 w-24 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white"
+                            />
+                          </label>
+                          <label className="text-xs text-white/70" title={T[lang].participantsHint}>
+                            {T[lang].minParticipants}
+                            <input
+                              type="number"
+                              min="0"
+                              max="20"
+                              value={drafts[svc._id]?.minParticipants ?? ""}
+                              onChange={(e) => handleDraftChange(svc._id, "minParticipants", e.target.value)}
+                              className="mt-1 w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white"
+                            />
+                          </label>
+                          <label className="text-xs text-white/70" title={T[lang].participantsHint}>
+                            {T[lang].maxParticipants}
+                            <input
+                              type="number"
+                              min="0"
+                              max="20"
+                              disabled={!Number(drafts[svc._id]?.minParticipants)}
+                              value={drafts[svc._id]?.maxParticipants ?? ""}
+                              onChange={(e) => handleDraftChange(svc._id, "maxParticipants", e.target.value)}
+                              className="mt-1 w-20 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-white disabled:opacity-40"
                             />
                           </label>
                           <label className="text-xs text-white/70">

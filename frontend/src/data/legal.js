@@ -12,6 +12,7 @@ export const BUSINESS = {
 };
 
 // Cancellation window used across the site, the emails and these pages.
+// Keep in sync with CANCELLATION_DAYS in backend/utils/selfCancel.js.
 export const CANCELLATION_DAYS = 3;
 
 // Each page: { title, intro, sections: [{ heading, paragraphs: [], list: [] }] }.
@@ -46,7 +47,8 @@ export const LEGAL_PAGES = {
           list: [
             `ביטול הזמנה עד ${CANCELLATION_DAYS} ימים לפני מועד הטיפול – החזר כספי מלא לכרטיס שבו בוצע התשלום.`,
             `ביטול בפחות מ־${CANCELLATION_DAYS} ימים לפני מועד הטיפול, או אי-הגעה – לא יינתן החזר כספי, אלא אם נקבע אחרת בדין.`,
-            "לביטול או לשינוי מועד יש לפנות אלינו בוואטסאפ או בטלפון. שינוי מועד כפוף לזמינות.",
+            `לביטול יש ללחוץ על הקישור "ביטול ההזמנה" במייל אישור ההזמנה. ביטול עד ${CANCELLATION_DAYS} ימים מראש מחזיר את הכסף לכרטיס אוטומטית.`,
+            "לשינוי מועד, או לביטול כשאין גישה למייל, יש לפנות אלינו בוואטסאפ או בטלפון. שינוי מועד כפוף לזמינות.",
             "ההחזר יבוצע לאותו אמצעי תשלום. זמן הופעת הזיכוי בחשבון תלוי בחברת האשראי.",
             "אין באמור כדי לגרוע מזכויות הצרכן לפי חוק הגנת הצרכן, התשמ״א–1981, והתקנות מכוחו.",
           ],
@@ -102,7 +104,8 @@ export const LEGAL_PAGES = {
           list: [
             `Cancel up to ${CANCELLATION_DAYS} days before your appointment for a full refund to the card you paid with.`,
             `Cancellations less than ${CANCELLATION_DAYS} days before the appointment, and no-shows, are not refunded unless the law requires otherwise.`,
-            "To cancel or reschedule, contact us on WhatsApp or by phone. Rescheduling depends on availability.",
+            `To cancel, use the "Cancel booking" link in your confirmation email. Cancelling at least ${CANCELLATION_DAYS} days ahead refunds your card automatically.`,
+            "To reschedule, or to cancel without access to the email, contact us on WhatsApp or by phone. Rescheduling depends on availability.",
             "Refunds go to the original payment method. How long the credit takes to appear depends on your card issuer.",
             "Nothing here limits your rights under the Israeli Consumer Protection Law, 1981, and its regulations.",
           ],

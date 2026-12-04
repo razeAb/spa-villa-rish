@@ -27,6 +27,11 @@ const COPY = {
     addOnsTitle: "תוספות",
     addOnsHint: "בחרו תוספות בתשלום נוסף.",
     addOnsNone: "אין תוספות זמינות לחבילה זו.",
+    participantsLabel: "מספר משתתפות",
+    participantsHint: (min, max) => `מינימום ${min}, מקסימום ${max}`,
+    perParticipant: "למשתתפת",
+    fewer: "פחות",
+    more: "יותר",
     totalLabel: "סה״כ לתשלום",
     next: "הבא",
     back: "חזרה",
@@ -71,6 +76,11 @@ const COPY = {
     addOnsTitle: "Add-ons",
     addOnsHint: "Choose optional add-ons for an additional fee.",
     addOnsNone: "No add-ons available for this package.",
+    participantsLabel: "Number of participants",
+    participantsHint: (min, max) => `Minimum ${min}, maximum ${max}`,
+    perParticipant: "per participant",
+    fewer: "Fewer",
+    more: "More",
     totalLabel: "Total due",
     next: "Next",
     back: "Back",
@@ -115,6 +125,11 @@ const COPY = {
     addOnsTitle: "إضافات",
     addOnsHint: "اختر إضافات مقابل رسوم إضافية.",
     addOnsNone: "لا توجد إضافات متاحة لهذه الباقة.",
+    participantsLabel: "عدد المشاركات",
+    participantsHint: (min, max) => `الحد الأدنى ${min}، الحد الأقصى ${max}`,
+    perParticipant: "للمشاركة",
+    fewer: "أقل",
+    more: "أكثر",
     totalLabel: "المجموع للدفع",
     next: "التالي",
     back: "رجوع",
@@ -159,6 +174,11 @@ const COPY = {
     addOnsTitle: "Дополнения",
     addOnsHint: "Выберите дополнительные услуги за отдельную плату.",
     addOnsNone: "Для этого пакета нет дополнений.",
+    participantsLabel: "Количество участниц",
+    participantsHint: (min, max) => `Минимум ${min}, максимум ${max}`,
+    perParticipant: "за участницу",
+    fewer: "Меньше",
+    more: "Больше",
     totalLabel: "Итого к оплате",
     next: "Далее",
     back: "Назад",
@@ -234,6 +254,9 @@ const formatDateForDisplay = (iso, locale) => {
 };
 
 const isMongoId = (value) => /^[a-f\d]{24}$/i.test(String(value));
+
+// Old links (ads, messages, the previous home page) that used slugs from the starter catalog.
+const LEGACY_SLUGS = { "bff-moments": "bff-group" };
 const normalizeTitle = (value = "") =>
   value
     .normalize("NFKD")
@@ -252,7 +275,8 @@ export default function BookingPage() {
   const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const queryServiceSlug = queryParams.get("serviceSlug");
   const queryServiceId = queryParams.get("serviceId");
-  const initialServiceSlug = locationServiceSlug || queryServiceSlug || "";
+  const requestedServiceSlug = locationServiceSlug || queryServiceSlug || "";
+  const initialServiceSlug = LEGACY_SLUGS[requestedServiceSlug] || requestedServiceSlug;
   const legacyServiceId = locationServiceId || queryServiceId || "";
   const lockService = Boolean(initialServiceSlug || legacyServiceId); // only lock when a service was preselected
   const [preselectError, setPreselectError] = useState(false);
@@ -272,6 +296,7 @@ export default function BookingPage() {
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [reservedSlots, setReservedSlots] = useState([]);
   const [selectedAddOnIds, setSelectedAddOnIds] = useState([]);
+  const [participants, setParticipants] = useState(0);
 
   const [submitState, setSubmitState] = useState({ status: "idle", message: "" });
   const [paymentUrl, setPaymentUrl] = useState("");
@@ -286,6 +311,7 @@ export default function BookingPage() {
 
   useEffect(() => {
     setSelectedAddOnIds([]);
+    setParticipants(0); // back to the new service's minimum
   }, [serviceSlug]);
 
   useEffect(() => {
@@ -359,6 +385,28 @@ export default function BookingPage() {
   }, [services]);
 
   const serviceOptions = useMemo(() => {
+    // The database is the source of truth: every active service, in the admin's order, with its
+    // live names and prices. The starter catalog file is outdated, so it is used only when the
+    // services could not be loaded at all.
+    if (servicesLoading) return [];
+    if (!servicesError) {
+      return services
+        .filter((svc) => svc.isActive !== false && svc.slug)
+        .sort(
+          (a, b) =>
+            (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) ||
+            String(a.title || "").localeCompare(String(b.title || ""))
+        )
+        .map((svc) => ({
+          slug: svc.slug,
+          title: svc.translations?.[locale]?.title || svc.translations?.en?.title || svc.title,
+          durationMin: svc.durationMin,
+          priceDisplay:
+            svc.translations?.[locale]?.priceDisplay ||
+            svc.priceDisplay ||
+            (svc.priceAmount ? formatCurrency(svc.priceAmount, svc.priceCurrency, locale) : ""),
+        }));
+    }
     const fromCatalog = catalogServices
         .map((svc) => {
           const slug = svc.slug || svc.serviceId || svc._id || svc.id || svc.title;
@@ -387,7 +435,7 @@ export default function BookingPage() {
           (svc.priceAmount ? formatCurrency(svc.priceAmount, svc.priceCurrency, locale) : ""),
       }));
     return [...fromCatalog, ...fromAdmin];
-  }, [catalogServices, servicesBySlug, locale]);
+  }, [catalogServices, servicesBySlug, locale, services, servicesLoading, servicesError]);
 
   const selectedCatalogService = useMemo(() => serviceOptions.find((svc) => svc.slug === serviceSlug) || null, [serviceOptions, serviceSlug]);
 
@@ -406,12 +454,24 @@ export default function BookingPage() {
   );
   const basePriceAmount = Number(selectedServiceDoc?.priceAmount || selectedCatalogService?.priceAmount || 0);
   const priceCurrency = selectedServiceDoc?.priceCurrency || selectedCatalogService?.priceCurrency || "ILS";
-  const totalPrice = basePriceAmount + addOnsTotal;
+  // Per-participant packages (minParticipants > 0): price × participants. Mirrors backend/utils/participants.js.
+  const perParticipant = Number(selectedServiceDoc?.minParticipants) > 0;
+  const minParticipants = perParticipant ? Math.max(1, Number(selectedServiceDoc.minParticipants)) : 1;
+  const maxParticipants = perParticipant
+    ? Math.max(minParticipants, Math.min(20, Number(selectedServiceDoc.maxParticipants) || 20))
+    : 1;
+  const participantCount = perParticipant ? Math.min(maxParticipants, Math.max(minParticipants, participants || minParticipants)) : 1;
+  const totalPrice = basePriceAmount * participantCount + addOnsTotal;
   const serviceIdForApi = selectedServiceDoc?._id;
   const serviceHasLiveId = Boolean(serviceIdForApi && isMongoId(serviceIdForApi));
 
+  // A selection that isn't offered (e.g. a slug from the old catalog) falls back to the default below.
   useEffect(() => {
-    if (serviceSlug) return;
+    if (lockService || servicesLoading || !serviceSlug || !serviceOptions.length) return;
+    if (!serviceOptions.some((opt) => opt.slug === serviceSlug)) setServiceSlug("");
+  }, [lockService, servicesLoading, serviceSlug, serviceOptions]);
+
+  useEffect(() => {
     if (serviceSlug) return;
     if (initialServiceSlug) {
       setServiceSlug(initialServiceSlug);
@@ -539,6 +599,7 @@ export default function BookingPage() {
         marketingOptIn: contact.marketingOptIn,
         startUtc: selectedSlot.startUtc,
         lang: locale,
+        ...(perParticipant ? { participants: participantCount } : {}),
       });
       // Hyp's card form is embedded below; on success it loads /booking/payment-return,
       // which lifts itself out of the iframe to show the confirmation.
@@ -658,6 +719,38 @@ export default function BookingPage() {
                   </select>
                 </label>
               )}
+
+              {perParticipant ? (
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/5 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-white">{copy.participantsLabel}</p>
+                    <p className="mt-1 text-xs text-white/60">
+                      {formatCurrency(basePriceAmount, priceCurrency, locale)} {copy.perParticipant} · {copy.participantsHint(minParticipants, maxParticipants)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3" dir="ltr">
+                    <button
+                      type="button"
+                      onClick={() => setParticipants(participantCount - 1)}
+                      disabled={participantCount <= minParticipants}
+                      aria-label={copy.fewer}
+                      className="h-9 w-9 rounded-full border border-white/30 text-lg text-white hover:border-white disabled:opacity-30"
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center text-lg font-semibold text-white" aria-live="polite">{participantCount}</span>
+                    <button
+                      type="button"
+                      onClick={() => setParticipants(participantCount + 1)}
+                      disabled={participantCount >= maxParticipants}
+                      aria-label={copy.more}
+                      className="h-9 w-9 rounded-full border border-white/30 text-lg text-white hover:border-white disabled:opacity-30"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               <div className="rounded-xl border border-white/15 bg-white/5 p-4">
                 <p className="text-sm font-semibold text-white">{copy.addOnsTitle}</p>
@@ -805,6 +898,16 @@ export default function BookingPage() {
           <p className="text-mid uppercase tracking-[0.3em] text-white/50">
             {selectedCatalogService?.title || selectedServiceDoc?.title || ""}
           </p>
+          {perParticipant ? (
+            <div className="mt-3 flex items-center justify-between text-xs text-white/60">
+              <span>
+                {copy.participantsLabel}: {participantCount}
+              </span>
+              <span dir="ltr">
+                {participantCount} × {formatCurrency(basePriceAmount, priceCurrency, locale)}
+              </span>
+            </div>
+          ) : null}
           {selectedAddOns.length ? (
             <div className="mt-3 space-y-1 text-xs text-white/60">
               {selectedAddOns.map((addOn) => (

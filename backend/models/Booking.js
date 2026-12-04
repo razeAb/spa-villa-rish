@@ -17,9 +17,16 @@ const BookingSchema = new mongoose.Schema(
     endUtc: { type: Date, required: true },
     status: { type: String, enum: ["pending", "confirmed", "done", "canceled"], default: "confirmed" },
     note: { type: String, default: "" },
+    lang: { type: String, default: "he" }, // language of the customer's emails
+    // Self-service cancellation (see utils/selfCancel.js). Only the token's hash is kept.
+    cancelTokenHash: { type: String, index: { unique: true, sparse: true } },
+    cancelLockedAt: { type: Date }, // set while a customer cancellation/refund is in progress
+    canceledAt: { type: Date },
+    canceledBy: { type: String, enum: ["customer", "admin"] },
     paymentId: { type: mongoose.Schema.Types.ObjectId, ref: "Payment" },
     paymentStatus: { type: String, enum: ["authorized", "captured", "refunded", "failed", "none"], default: "none" },
     totalAmount: { type: Number, default: 0 },
+    participants: { type: Number, default: 0 }, // set for per-participant packages; 0 = not applicable
     currency: { type: String, default: "ILS" },
     addOns: {
       type: [

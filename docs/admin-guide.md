@@ -7,6 +7,7 @@
   טבלת ההזמנות מציגה לקוח, שירות, זמן, תשלום וסטטוס. ניתן לשנות סטטוס מהתפריט והוא נשמר מיד.
 - Availability & Hours lets you adjust slot length, buffer, and weekly opening hours. Save to apply; use refresh in the header to reload data.  
   זמינות ושעות: שינוי משך משבצת, מרווח ושעות פתיחה שבועיות. שמרו כדי ליישם; רעננו מהכפתור בראש.
+  חבילות (קטגוריית "group") לא מושפעות מההגדרות האלה: הן נמכרות תמיד בשלושה חלונות קבועים של 3 שעות – 10:00–13:00, 15:00–18:00, 18:00–21:00 – בכל ימות השבוע. ההגדרות כאן חלות רק על טיפולים בודדים. חבילות שכוללות גם סוויטה (למשל 6 שעות או לילה) תופסות את הספא רק לחלון אחד של 3 שעות. הסוויטה לא נחסמת אוטומטית, ויש לתאם אותה ידנית.
 
 ## Admin Calendar (`/admin/calendar`) · לוח אדמין
 - Visual month view of bookings. Toggle language in the header; navigation links jump to Services or Console.  

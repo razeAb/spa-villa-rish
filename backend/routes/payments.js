@@ -7,6 +7,9 @@ const Booking = require("../models/Booking");
 const hyp = require("../utils/hyp");
 const { conflictServiceFilter } = require("../utils/bookingConflicts");
 const { villaClash } = require("../utils/villaConflicts");
+const { newCancelToken, siteBaseUrl, cancelUrl } = require("../utils/selfCancel");
+const { isPackage, isPackageStartTime, spaBlockMinutes } = require("../utils/packageSlots");
+const { isPerParticipant, participantRange, resolveParticipants } = require("../utils/participants");
 const { sendBookingConfirmation, sendAdminNotification, isEnabled: mailEnabled } = require("../utils/mailer");
 
 // Hyp's payment page, the invoice and the confirmation email exist only in
@@ -42,6 +45,7 @@ const bookingSummary = (booking, service, payment) => ({
   durationMin: service?.durationMin || 0,
   total: booking.totalAmount,
   currency: booking.currency,
+  participants: booking.participants || 0,
   serviceTitle: {
     he: service?.translations?.he?.title || service?.title || "",
     en: service?.translations?.en?.title || service?.title || "",
@@ -75,6 +79,7 @@ router.post("/checkout", async (req, res) => {
       startUtc,
       note,
       lang,
+      participants: requestedParticipants,
     } = req.body || {};
 
     if (!serviceId || !customerName?.trim() || !phone?.trim() || !customerEmail?.trim() || !startUtc) {
@@ -98,7 +103,15 @@ router.post("/checkout", async (req, res) => {
     const start = DateTime.fromISO(startUtc, { zone: "utc" });
     if (!start.isValid) return res.status(400).json({ error: "Invalid start datetime" });
     if (start < DateTime.utc()) return res.status(400).json({ error: "Selected time has passed" });
-    const end = start.plus({ minutes: service.durationMin });
+    if (isPackage(service) && !isPackageStartTime(startUtc)) {
+      return res.status(400).json({ error: "Packages start only at 10:00, 15:00 or 18:00" });
+    }
+    const participants = resolveParticipants(service, requestedParticipants);
+    if (participants === null) {
+      const { min, max } = participantRange(service);
+      return res.status(400).json({ error: `Choose between ${min} and ${max} participants` });
+    }
+    const end = start.plus({ minutes: spaBlockMinutes(service) });
 
     if (await findClash(serviceId, start.toJSDate(), end.toJSDate())) {
       return res.status(409).json({ error: "Slot already booked" });
@@ -113,7 +126,7 @@ router.post("/checkout", async (req, res) => {
       return res.status(400).json({ error: "One or more add-ons are invalid" });
     }
     const addOnsTotal = resolvedAddOns.reduce((sum, addOn) => sum + Number(addOn.priceAmount || 0), 0);
-    const amount = Number(service.priceAmount) + addOnsTotal;
+    const amount = Number(service.priceAmount) * participants + addOnsTotal;
     const currency = service.priceCurrency || "ILS";
 
     const paymentId = new mongoose.Types.ObjectId();
@@ -140,6 +153,7 @@ router.post("/checkout", async (req, res) => {
         startUtc: start.toJSDate(),
         note: typeof note === "string" ? note.trim() : "",
         lang: docLang(lang),
+        participants: isPerParticipant(service) ? participants : 0,
       },
     });
 
@@ -147,7 +161,7 @@ router.post("/checkout", async (req, res) => {
     const serviceTitle = service.translations?.he?.title || service.title;
     const invoiceLang = docLang(lang);
     const invoiceItems = [
-      { description: service.translations?.[invoiceLang]?.title || service.title, unitPrice: Number(service.priceAmount) },
+      { description: service.translations?.[invoiceLang]?.title || service.title, quantity: participants, unitPrice: Number(service.priceAmount) },
       ...resolvedAddOns.map((addOn) => ({ description: addOn.title, unitPrice: Number(addOn.priceAmount || 0) })),
     ].filter((item) => item.unitPrice > 0);
     const paymentUrl = await hyp.createPaymentPageUrl({
@@ -247,7 +261,7 @@ router.post("/hyp/confirm", async (req, res) => {
     const service = await Service.findById(payment.serviceId).lean();
     const draft = payment.bookingDraft || {};
     const start = draft.startUtc ? DateTime.fromJSDate(draft.startUtc, { zone: "utc" }) : null;
-    const end = start && service ? start.plus({ minutes: service.durationMin }) : null;
+    const end = start && service ? start.plus({ minutes: spaBlockMinutes(service) }) : null;
 
     const amountMismatch = !Number.isFinite(paidAmount) || Math.abs(paidAmount - payment.amount) > 0.01;
     const clash = !amountMismatch && end ? await findClash(payment.serviceId, start.toJSDate(), end.toJSDate()) : null;
@@ -268,6 +282,8 @@ router.post("/hyp/confirm", async (req, res) => {
       return res.status(409).json({ status: reason === "slot_taken" ? "slot_taken" : "failed" });
     }
 
+    const emailLang = docLang(draft.lang);
+    const cancelToken = newCancelToken();
     const booking = await Booking.create({
       serviceId: payment.serviceId,
       customerName: draft.customerName,
@@ -283,20 +299,26 @@ router.post("/hyp/confirm", async (req, res) => {
       totalAmount: payment.amount,
       currency: payment.currency || "ILS",
       addOns: Array.isArray(payment.addOns) ? payment.addOns : [],
+      lang: emailLang,
+      cancelTokenHash: cancelToken.hash,
+      participants: Number(draft.participants) || 0,
     });
 
     payment.status = "captured";
     payment.bookingId = booking._id;
     await payment.save();
 
-    const emailLang = docLang(draft.lang);
     const customerServiceTitle = service.translations?.[emailLang]?.title || service.title;
     const adminServiceTitle = service.translations?.he?.title || service.title;
     // fire-and-forget to keep response fast
-    sendBookingConfirmation(booking, customerServiceTitle, emailLang).catch(console.error);
+    const selfCancelUrl = cancelUrl(siteBaseUrl(req.get("origin")), cancelToken.token);
+    sendBookingConfirmation(booking, customerServiceTitle, emailLang, { cancelUrl: selfCancelUrl }).catch(console.error);
     sendAdminNotification(booking, adminServiceTitle).catch(console.error);
 
-    res.status(201).json({ status: "confirmed", booking: bookingSummary(booking, service, payment) });
+    res.status(201).json({
+      status: "confirmed",
+      booking: { ...bookingSummary(booking, service, payment), cancelUrl: selfCancelUrl },
+    });
   } catch (err) {
     console.error("Hyp confirm failed:", err);
     if (payment && payment.status === "processing" && !payment.hypTransId) {

@@ -30,6 +30,7 @@ const PaymentSchema = new mongoose.Schema(
       startUtc: Date,
       note: String,
       lang: String,
+      participants: Number,
     },
     addOns: {
       type: [

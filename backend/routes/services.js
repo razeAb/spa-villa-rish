@@ -1,4 +1,5 @@
 const express = require("express");
+const { parseParticipantSetting } = require("../utils/participants");
 const Service = require("../models/Service");
 const auth = require("../utils/authMiddleware");
 
@@ -113,6 +114,11 @@ router.post("/", auth, async (req, res) => {
     }
     if (Object.prototype.hasOwnProperty.call(req.body, "addOns")) {
       payload.addOns = normalizeAddOns(req.body.addOns);
+    }
+    // Only touch participant pricing when the admin sent it, like the category.
+    if (Object.prototype.hasOwnProperty.call(req.body, "minParticipants")) {
+      payload.minParticipants = parseParticipantSetting(req.body.minParticipants);
+      payload.maxParticipants = payload.minParticipants ? parseParticipantSetting(req.body.maxParticipants) : 0;
     }
     if (id) {
       if (slug) payload.slug = slug;

@@ -18,6 +18,7 @@ const COPY = {
     confirmReference: "מספר הזמנה",
     confirmWhen: "מועד",
     confirmBookedFor: "עבור",
+    participants: "משתתפות",
     totalLabel: "שולם",
     slotTakenTitle: "השעה נתפסה",
     slotTakenBody: "מישהו הזמין את השעה הזו לפני שהתשלום הושלם. החיוב בוטל והכסף יוחזר לכרטיס. אפשר לבחור שעה אחרת.",
@@ -32,6 +33,7 @@ const COPY = {
     waze: "ניווט ב-Waze",
     googleMaps: "ניווט ב-Google Maps",
     preparingPdf: "מכין PDF…",
+    cancelBooking: "ביטול ההזמנה",
   },
   en: {
     verifying: "Verifying your payment…",
@@ -41,6 +43,7 @@ const COPY = {
     confirmReference: "Booking reference",
     confirmWhen: "When",
     confirmBookedFor: "For",
+    participants: "Participants",
     totalLabel: "Paid",
     slotTakenTitle: "That time was taken",
     slotTakenBody: "Someone booked this slot before your payment completed. The charge was reversed and the money will return to your card. Please pick another time.",
@@ -55,6 +58,7 @@ const COPY = {
     waze: "Navigate with Waze",
     googleMaps: "Open in Google Maps",
     preparingPdf: "Preparing PDF…",
+    cancelBooking: "Cancel booking",
   },
   ar: {
     verifying: "جارٍ التحقق من الدفع…",
@@ -64,6 +68,7 @@ const COPY = {
     confirmReference: "رقم الحجز",
     confirmWhen: "الموعد",
     confirmBookedFor: "الحجز",
+    participants: "المشاركات",
     totalLabel: "المبلغ المدفوع",
     slotTakenTitle: "الموعد محجوز",
     slotTakenBody: "حجز شخص آخر هذا الموعد قبل اكتمال الدفع. تم إلغاء العملية وسيُعاد المبلغ إلى بطاقتك. يمكنك اختيار موعد آخر.",
@@ -78,6 +83,7 @@ const COPY = {
     waze: "الملاحة عبر Waze",
     googleMaps: "الملاحة عبر Google Maps",
     preparingPdf: "جارٍ تجهيز الملف…",
+    cancelBooking: "إلغاء الحجز",
   },
   ru: {
     verifying: "Проверяем оплату…",
@@ -87,6 +93,7 @@ const COPY = {
     confirmReference: "Номер брони",
     confirmWhen: "Когда",
     confirmBookedFor: "Услуга",
+    participants: "Участницы",
     totalLabel: "Оплачено",
     slotTakenTitle: "Это время уже занято",
     slotTakenBody: "Кто-то забронировал это время до завершения вашей оплаты. Платёж отменён, деньги вернутся на карту. Пожалуйста, выберите другое время.",
@@ -101,6 +108,7 @@ const COPY = {
     waze: "Маршрут в Waze",
     googleMaps: "Маршрут в Google Maps",
     preparingPdf: "Готовим PDF…",
+    cancelBooking: "Отменить бронь",
   },
 };
 
@@ -221,6 +229,12 @@ export default function PaymentReturnPage() {
               <span className="text-white/50">{copy.confirmWhen}</span>
               <span className="font-medium text-white">{formatWhen(booking.startUtc, locale)}</span>
             </div>
+            {booking.participants ? (
+              <div className="flex items-center justify-between">
+                <span className="text-white/50">{copy.participants}</span>
+                <span className="font-medium text-white">{booking.participants}</span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between">
               <span className="text-white/50">{copy.totalLabel}</span>
               <span className="font-medium text-white">{formatCurrency(booking.total || 0, booking.currency, locale)}</span>
@@ -265,6 +279,11 @@ export default function PaymentReturnPage() {
               {copy.home}
             </NavLink>
           </div>
+          {booking.cancelUrl && (
+            <a href={booking.cancelUrl} className="inline-block text-xs text-white/50 underline hover:text-white/80">
+              {copy.cancelBooking}
+            </a>
+          )}
         </div>
       );
     }

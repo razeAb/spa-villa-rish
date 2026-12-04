@@ -38,6 +38,9 @@ const ServiceSchema = new mongoose.Schema(
       ru: { type: LocalizedCopySchema },
     },
     addOns: { type: [AddOnSchema], default: [] },
+    // Per-participant pricing (see utils/participants.js): 0 = off (one price for the booking).
+    minParticipants: { type: Number, default: 0 },
+    maxParticipants: { type: Number, default: 0 }, // 0 = no limit set (capped in code)
     isActive: { type: Boolean, default: true },
     heroImage: { type: String, default: "" },
     featured: { type: Boolean, default: false },
